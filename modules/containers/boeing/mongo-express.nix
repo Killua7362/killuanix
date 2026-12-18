@@ -3,7 +3,9 @@
     autoStart = false;
 
     containerConfig = {
-      image = "docker.io/library/mongo-express:1.0.2";
+      # 1.0.2 is the newest release; the -20-alpine3.19 variant is the newest
+      # rebuild of it (Node 20, Nov 2024) vs the plain tag (May 2024).
+      image = "docker.io/library/mongo-express:1.0.2-20-alpine3.19";
       publishPorts = ["8181:8081"];
       environments = {
         ME_CONFIG_MONGODB_ADMINUSERNAME = "root";

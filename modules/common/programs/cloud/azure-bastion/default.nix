@@ -22,8 +22,8 @@
     pkgs.azure-cli.extensions.ssh
     pkgs.azure-cli.extensions.bastion
   ];
-
-  sqldeveloper = pkgs.callPackage ../../../../../packages/sqldeveloper/package.nix {};
+  # sqldeveloper disabled 2026-12-19 (local repackage build); re-enable here + in home.packages.
+  # sqldeveloper = pkgs.callPackage ../../../../../packages/sqldeveloper/package.nix {};
 in {
   config = lib.mkIf pkgs.stdenv.isLinux {
     # Runtime deps for the DotFiles/scripts/boeing bastion scripts.
@@ -33,7 +33,7 @@ in {
       pkgs.openssh # bastion sql/pg/cosmos: ssh -L over the bastion tunnel
       pkgs.jq # bastion logs: ARM / Log Analytics JSON
       pkgs.curl # bastion logs --stream: Container Apps logstream endpoint
-      sqldeveloper
+      # sqldeveloper
       pkgs.jetbrains.datagrip
       pkgs.sqlcl
       pkgs.azure-storage-azcopy

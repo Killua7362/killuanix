@@ -6,8 +6,8 @@
       "https://nix-community.cachix.org"
       "https://chaotic-nyx.cachix.org"
       "https://yazi.cachix.org"
-      "https://attic.xuyh0120.win/lantian"
-      "https://cache.garnix.io"
+      "https://cache.lantian.pub/lantian"
+      "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
     ];
     extra-trusted-public-keys = [
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
@@ -15,22 +15,21 @@
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
       "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
-      "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
-      "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g="
+      "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
     ];
   };
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # nixos-unstable (not nixpkgs-unstable / master): only advances after Hydra
+    # has built the full NixOS jobset + passed the NixOS tests, so a
+    # `nix flake update` lands on a rev fully substitutable from cache.nixos.org
+    # for chrollo/killua instead of forcing local rebuilds.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     nixpkgs-master.url = "github:NixOS/nixpkgs/master";
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixpkgs-24.11-darwin";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # Pinned to a nixos-unstable rev that ships kernel 6.12.67 — the exact
-    # version the chrollo system was last activated against. Kept here so
-    # `boot.kernelPackages` produces the same derivation as the activated
-    # one (avoids an incidental chrollo kernel rebuild).
-    nixpkgs-kernel.url = "github:NixOS/nixpkgs/b92182d173b65ba3055156c5366a0344c802360c";
     homemanager = {
       url = "github:rycee/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -73,9 +72,13 @@
       # Mismatched system dependencies will lead to crashes and other issues.
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # No `inputs.nixpkgs.follows`: DMS's CI pushes `packages.<sys>.dms-shell`
+    # (built against the dms flake's OWN locked nixpkgs) to
+    # nix-cache.duxlabs.dev. dms/default.nix pins `programs.dank-material-shell
+    # .package` to that output, so following our nixpkgs would change its hash
+    # and force a local Go + dux-qt-runtime (C++/Qt) build on every bump.
     dms = {
       url = "github:AvengeMedia/DankMaterialShell/stable";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Community + first-party DMS plugins/themes. Daily-updated package set;
     # its homeModule registers every plugin disabled-by-default, flip
@@ -88,10 +91,6 @@
     portainer-on-nixos.url = "gitlab:cbleslie/portainer-on-nixos";
     portainer-on-nixos.inputs.nixpkgs.follows = "nixpkgs";
 
-    antigravity-nix = {
-      url = "github:jacopone/antigravity-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     globalprotect-openconnect.url = "github:yuezk/GlobalProtect-openconnect";
 
     vicinae-extensions.url = "github:vicinaehq/extensions";
@@ -208,7 +207,7 @@
     # Wired in via modules/common/programs/dev/claude-resources.nix and
     # modules/common/programs/dev/ruflo-cli.nix.
     ruflo = {
-      url = "github:ruvnet/ruflo/01070ede81fa6fbae93d01c347bec1af5d6c17f0";
+      url = "github:ruvnet/ruflo/9c032d260830b225d9c75e995d664b1a8cdfe625";
       flake = false;
     };
 
@@ -225,7 +224,7 @@
     # wshobson/agents — Claude Code plugin marketplace (78 plugins, 184 agents,
     # 98 commands, 150 skills). Flattened into ~/.claude/ by claude-resources.nix.
     wshobson-agents = {
-      url = "github:wshobson/agents/27a7ed95755a5c3a2948694343a8e2cd7a7ef6fb";
+      url = "github:wshobson/agents/ec7a90c03fcb6a453bf79e14de611b23d04c1c53";
       flake = false;
     };
 
@@ -234,7 +233,7 @@
     # single-skill catalog (skills/gstack/ ships the whole tree); opt-in per
     # project via `claude-kit lazy add skill gstack`.
     gstack = {
-      url = "github:garrytan/gstack/b03cd1ae2dbe0c3a7fa770a52aeabb3b0c4f8c53";
+      url = "github:garrytan/gstack/5f8995cc2232539f9e991e1f7c05064f63d2663a";
       flake = false;
     };
 
@@ -243,7 +242,7 @@
     # self-contained (single SKILL.md each, no cross-skill path refs), so
     # standalone install is safe — no umbrella needed.
     mattpocock-skills = {
-      url = "github:mattpocock/skills/b8be62ffacb0118fa3eaa29a0923c87c8c11985c";
+      url = "github:mattpocock/skills/349eb107553f051004ac8fb48323ba4e0e804193";
       flake = false;
     };
 
@@ -263,9 +262,12 @@
     # risking an unbootable config, so bump explicitly by changing the rev here.
     # The `overlays.pinned` overlay pins the kernel to xddxdd's own nixpkgs, so
     # the built kernel matches the author's binary cache regardless of our
-    # nixpkgs — the built variants are substitutable from the Lantian attic
-    # (`https://attic.xuyh0120.win/lantian`, already in nixConfig above), so a
-    # rev bump downloads rather than compiles.
+    # nixpkgs — the built variants are substitutable from the Lantian cache
+    # (`https://cache.lantian.pub/lantian`, in nixConfig above + both hosts'
+    # nix.settings), so a rev bump downloads rather than compiles.
+    # 2026-12-11: migrated off the old `attic.xuyh0120.win/lantian` attic
+    # ("Binary cache migrated") and rotated to the new signing key after the
+    # maintainer reported a server compromise (nix-cachyos-kernel#110).
     #
     # 2026-08-10: bumped ae5bc76 → d3fe12a. The nixpkgs `nix flake update`
     # (main nixpkgs f61125a → 70ce234) changed the kernel builder so the old
@@ -273,8 +275,17 @@
     # `config.boot.kernelPackages.kernel.target` eval on killua. d3fe12a is
     # compatible with the new nixpkgs. The new kernel rev is UNTESTED on
     # hardware — keep a known-good boot generation to roll back to.
+    #
+    # 2026-12-14: bumped d3fe12a (7.1.6) → bd6bee8 (7.3.8, upstream release
+    # HEAD). The migrated cache.lantian.pub only holds current builds — d3fe12a
+    # had no cached variants, so killua compiled the kernel. bd6bee8's deckify
+    # (+ bore-lto-x86_64-v3, latest, lts) is cached; `-lto` deckify never is.
+    # Re-pin to upstream `release` HEAD whenever bumping to stay cacheable.
+    #
+    # 2026-12-19: bumped bd6bee8 (7.3.8) → a726b8d (7.3.9, upstream release
+    # HEAD, 2026-12-17) in lockstep with main nixpkgs moving to nixos-unstable.
     nix-cachyos-kernel = {
-      url = "github:xddxdd/nix-cachyos-kernel/d3fe12a5e8a845e35770a3f4796a59bffb16f31a";
+      url = "github:xddxdd/nix-cachyos-kernel/a726b8df98985e8b8c4f6a5e962d290e7b4504f2";
     };
     jovian = {
       url = "github:Jovian-Experiments/Jovian-NixOS";

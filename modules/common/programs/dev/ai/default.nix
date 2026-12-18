@@ -4,7 +4,7 @@
     ./claude.nix
     ./cc-hooks-ts.nix
     ./pkexec-broker
-    ./rtk.nix
+    # ./rtk.nix  # disabled 2026-12-19 — rtk PreToolUse hook off; Claude uses plain commands
     # ./claudio.nix  # disabled — no contextual hook sounds
     ./claude-resources
     ./claude-kit
@@ -20,11 +20,7 @@
     ./oracle-sqlcl-mcp.nix
     ./postgres-mcp.nix
     ./cosmos-mcp.nix
-    ./apify-mcp.nix
     ./gitlab-mcp.nix
-    ./youtube-mcp.nix
-    ./youtube-trends-mcp.nix
-    ./kinocut-mcp.nix
     ./serena-mcp.nix
     ./codebase-memory-mcp.nix
     ./freshrss-mcp

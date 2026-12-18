@@ -24,8 +24,10 @@
   ];
 
   # Standalone Home Manager needs an explicit nix package (under the NixOS
-  # module it was inherited from the system).
-  nix.package = pkgs.nix;
+  # module it was inherited from the system). Use the same Determinate Nix the
+  # system runs: plain pkgs.nix warns "unknown setting 'eval-cores' /
+  # 'lazy-trees'" during activation because /etc/nix/nix.conf is Determinate's.
+  nix.package = inputs.determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # NixOS-specific overlays
   nixpkgs.overlays = [
@@ -43,7 +45,6 @@
     jetbrains.webstorm
     #    inputs.quickshell.packages.x86_64-linux.default
     #	fish
-    inputs.antigravity-nix.packages.x86_64-linux.default
     #$javaPackages.compiler.openjdk8
     #sublime
   ];

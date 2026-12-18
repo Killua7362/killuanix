@@ -25,8 +25,11 @@
 }: let
   sopsPath = name: config.sops.secrets.${name}.path;
 
-  webImage = "ghcr.io/karakeep-app/karakeep:release";
-  meiliImage = "docker.io/getmeili/meilisearch:v1.13.3";
+  # Pinned (was the floating `release` tag, which podman never re-pulls once
+  # cached). Bump with upstream releases: ghcr tags are bare `X.Y.Z`, no `v`.
+  webImage = "ghcr.io/karakeep-app/karakeep:0.36.0";
+  # Matches the version karakeep's own docker/docker-compose.yml pins.
+  meiliImage = "docker.io/getmeili/meilisearch:v1.55.0";
 in {
   virtualisation.quadlet.containers.karakeep-meili = {
     autoStart = false;
@@ -42,6 +45,11 @@ in {
       environments = {
         MEILI_NO_ANALYTICS = "true";
         MEILI_ENV = "production";
+        # In-place (dumpless) DB upgrade on startup when the volume was written
+        # by an older Meilisearch (supported from v1.12 data; ours was v1.13.3).
+        # Harmless when versions already match. If it ever fails, wipe the
+        # meili volume — karakeep can rebuild the index (Admin → reindex).
+        MEILI_UPGRADE_DB = "true";
       };
       environmentFiles = ["/run/karakeep-meili/env"];
       labels = ["io.containers.autoupdate=registry"];

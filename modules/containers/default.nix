@@ -11,7 +11,7 @@
     ./speedtest-tracker.nix
     ./rss-bridge.nix
     ./freshrss
-    ./cronicle
+    # ./cronicle  # disabled 2026-12-19 — re-enable by uncommenting this + the cronicle volumes below.
     ./boeing
     # ./matrix  # Matrix/Synapse/Element/mautrix stack disabled — not built or run.
     #           # Re-enable by uncommenting this + the matrix volumes/network below.
@@ -33,9 +33,10 @@
       freshrss_extensions.volumeConfig = {};
       rss_bridge_cache.volumeConfig = {};
       speedtest_data.volumeConfig = {};
-      cronicle_data.volumeConfig = {};
-      cronicle_logs.volumeConfig = {};
-      cronicle_plugins.volumeConfig = {};
+      # ── cronicle disabled (see ./cronicle import above) ──
+      # cronicle_data.volumeConfig = {};
+      # cronicle_logs.volumeConfig = {};
+      # cronicle_plugins.volumeConfig = {};
       boeing_mongo_data.volumeConfig = {};
       boeing_redis_data.volumeConfig = {};
       boeing_pg_data.volumeConfig = {};

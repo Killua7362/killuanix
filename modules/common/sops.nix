@@ -45,15 +45,6 @@
       "azure/cosmos_auth_key" = {};
       "azure/cosmos_vnet_url" = {};
       "azure/da_ssh_password" = {};
-      # Apify API token for the Content Rewards campaign-scraper MCP
-      # (modules/common/programs/dev/ai/apify-mcp.nix). apify.com → Settings →
-      # Integrations → API token.
-      "apify/token" = {};
-      # YouTube clipping MCPs (modules/common/programs/dev/ai/youtube-mcp.nix,
-      # youtube-trends-mcp.nix). YouTube Data API v3 key (Google Cloud) +
-      # free trendsmcp.ai key (https://www.trendsmcp.ai/account).
-      "youtube/data_api_key" = {};
-      "trends/api_key" = {};
     };
   };
 }

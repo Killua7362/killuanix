@@ -8,7 +8,7 @@
 }: let
   firefoxCSS = builtins.fetchGit {
     url = "https://github.com/greeeen-dev/natsumi-browser.git";
-    rev = "3f50ef91d6b322a80c3ae5a2cede9915928d93dc"; # natsumi 6.11.0 "Moonlight"
+    rev = "c78d2c0c57986464ed9258c7a0eb82d8e7da69fb"; # natsumi v6.12.6 (2026-12-13)
   };
 
   fschromeconfig = builtins.fetchGit {
@@ -282,49 +282,51 @@ in {
           ];
         }
       ];
-      ExtensionSettings = with builtins; let
-        extension = shortId: uuid: {
-          name = uuid;
-          value = {
-            install_url = "https://addons.mozilla.org/en-US/firefox/downloads/latest/${shortId}/latest.xpi";
-            installation_mode = "normal_installed";
+      ExtensionSettings =
+        with builtins;
+        let
+          extension = shortId: uuid: {
+            name = uuid;
+            value = {
+              install_url = "https://addons.mozilla.org/en-US/firefox/downloads/latest/${shortId}/latest.xpi";
+              installation_mode = "normal_installed";
+            };
           };
-        };
-        # Direct XPI URL (used when AMO `/latest/` redirect is unreliable, e.g. version-pinned themes / addons).
-        extensionUrl = url: uuid: {
-          name = uuid;
-          value = {
-            install_url = url;
-            installation_mode = "normal_installed";
+          # Direct XPI URL (used when AMO `/latest/` redirect is unreliable, e.g. version-pinned themes / addons).
+          extensionUrl = url: uuid: {
+            name = uuid;
+            value = {
+              install_url = url;
+              installation_mode = "normal_installed";
+            };
           };
-        };
-      in
-        listToAttrs [
-          (extension "tree-style-tab" "treestyletab@piro.sakura.ne.jp")
-          (extension "ublock-origin" "uBlock0@raymondhill.net")
-          (extension "bitwarden-password-manager" "{446900e4-71c2-419f-a6a7-df9c091e268b}")
-          (extension "tabliss" "extension@tabliss.io")
-          (extension "umatrix" "uMatrix@raymondhill.net")
-          (extension "libredirect" "7esoorv3@alefvanoon.anonaddy.me")
-          (extension "clearurls" "{74145f27-f039-47ce-a470-a662b129930a}")
-          # Pywalfox: dynamic theming from wallpaper via DMS/matugen.
-          # Requires `pywalfox install` once after first run to register the
-          # native-messaging host. The native app is provided by
-          # pkgs.pywalfox-native (declared in theming/matugen.nix).
-          (extension "pywalfox" "pywalfox@frewacom.org")
-          # Addons not in NUR — installed from AMO via policy.
-          (extension "audio-selector" "audioSelector@ctoinside.you")
-          (extension "colorpicker" "jid1-kCS67LPIOiGf2Q@jetpack")
-          (extension "song-id" "song-id@losnappas")
-          (extension "videospeed" "{7be2ba16-0f1e-4d93-9ebc-5164397477a9}")
-          (extension "full_screen" "fullscreen@stefanvd.net")
-          (extension "font-finder" "{a658a273-612e-489e-b4f1-5344e672f4f5}")
-          (extension "youtube-playlist-duration-calc" "{36d78ab3-8f38-444a-baee-cb4a0cadbf98}")
-          # insta-viewer has no stable `/latest/` slug — pin to the version XPI.
-          (extensionUrl
-            "https://addons.mozilla.org/firefox/downloads/file/3988716/insta_viewer-1.0.xpi"
-            "{6e93c3e7-69c3-4ac6-a88d-873148baccdd}")
-        ];
+        in
+          listToAttrs [
+            (extension "tree-style-tab" "treestyletab@piro.sakura.ne.jp")
+            (extension "ublock-origin" "uBlock0@raymondhill.net")
+            (extension "bitwarden-password-manager" "{446900e4-71c2-419f-a6a7-df9c091e268b}")
+            (extension "tabliss" "extension@tabliss.io")
+            (extension "umatrix" "uMatrix@raymondhill.net")
+            (extension "libredirect" "7esoorv3@alefvanoon.anonaddy.me")
+            (extension "clearurls" "{74145f27-f039-47ce-a470-a662b129930a}")
+            # Pywalfox: dynamic theming from wallpaper via DMS/matugen.
+            # Requires `pywalfox install` once after first run to register the
+            # native-messaging host. The native app is provided by
+            # pkgs.pywalfox-native (declared in theming/matugen.nix).
+            (extension "pywalfox" "pywalfox@frewacom.org")
+            # Addons not in NUR — installed from AMO via policy.
+            (extension "audio-selector" "audioSelector@ctoinside.you")
+            (extension "colorpicker" "jid1-kCS67LPIOiGf2Q@jetpack")
+            (extension "song-id" "song-id@losnappas")
+            (extension "videospeed" "{7be2ba16-0f1e-4d93-9ebc-5164397477a9}")
+            (extension "full_screen" "fullscreen@stefanvd.net")
+            (extension "font-finder" "{a658a273-612e-489e-b4f1-5344e672f4f5}")
+            (extension "youtube-playlist-duration-calc" "{36d78ab3-8f38-444a-baee-cb4a0cadbf98}")
+            # insta-viewer has no stable `/latest/` slug — pin to the version XPI.
+            (extensionUrl
+              "https://addons.mozilla.org/firefox/downloads/file/3988716/insta_viewer-1.0.xpi"
+              "{6e93c3e7-69c3-4ac6-a88d-873148baccdd}")
+          ];
       # To add additional extensions, find it on addons.mozilla.org, find
       # the short ID in the url (like https://addons.mozilla.org/en-US/firefox/addon/!SHORT_ID!/)
       # Then, download the XPI by filling it in to the install_url template, unzip it,

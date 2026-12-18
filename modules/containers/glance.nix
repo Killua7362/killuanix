@@ -110,10 +110,11 @@
       title = "FreshRSS";
       url = "http://localhost:8083";
     }
-    {
-      title = "Cronicle";
-      url = "http://localhost:3012";
-    }
+    # Cronicle disabled (modules/containers/default.nix)
+    # {
+    #   title = "Cronicle";
+    #   url = "http://localhost:3012";
+    # }
     {
       title = "SearXNG";
       url = "http://localhost:8888";

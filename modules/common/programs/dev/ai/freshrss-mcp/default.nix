@@ -39,6 +39,8 @@
     runtimeInputs = [pkgs.uv];
     text = ''
       export UV_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/mcp-freshrss/uv-cache"
+      export UV_PYTHON=${pkgs.python3.interpreter}
+      export UV_PYTHON_DOWNLOADS=never
       mkdir -p "$UV_CACHE_DIR"
       exec uv run --quiet --script ${serverSrc}/server.py "$@"
     '';

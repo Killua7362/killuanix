@@ -25,8 +25,10 @@
   ];
 
   # Standalone Home Manager needs an explicit nix package (under the NixOS
-  # module it was inherited from the system).
-  nix.package = pkgs.nix;
+  # module it was inherited from the system). Use the same Determinate Nix the
+  # system runs: plain pkgs.nix warns "unknown setting 'eval-cores' /
+  # 'lazy-trees'" during activation because /etc/nix/nix.conf is Determinate's.
+  nix.package = inputs.determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # Re-enabled after diagnosing the real root cause of the prior
   # "failed to get HFP codec 2" — not a Lunar Lake firmware bug, but a
@@ -51,7 +53,6 @@
 
   # Handheld-specific packages (most gaming packages are at system level)
   home.packages = with pkgs; [
-    inputs.antigravity-nix.packages.x86_64-linux.default
     jetbrains.idea
     jetbrains.webstorm
     antimicrox

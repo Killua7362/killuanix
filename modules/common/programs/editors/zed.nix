@@ -74,8 +74,8 @@
       };
 
       node = {
-        path = lib.getExe pkgs.nodejs_22;
-        npm_path = lib.getExe' pkgs.nodejs_22 "npm";
+        path = lib.getExe pkgs.nodejs_latest;
+        npm_path = lib.getExe' pkgs.nodejs_latest "npm";
       };
 
       hour_format = "hour12";

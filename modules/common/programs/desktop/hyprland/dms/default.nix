@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   ...
 }: {
   imports = [
@@ -21,6 +22,15 @@
 
   programs.dank-material-shell = {
     enable = true;
+
+    # Use the dms flake's own prebuilt package (substituted from
+    # nix-cache.duxlabs.dev) instead of the module default, which rebuilds
+    # dms-shell + its embedded dux-qt-runtime (Quickshell fork, C++/Qt) against
+    # *our* pkgs — a local build on every nixpkgs bump. The package is
+    # self-contained (its wrapper sets its own QML/Qt plugin paths), so a Qt
+    # version skew vs the system is fine. Requires the `dms` flake input to NOT
+    # follow our nixpkgs (see flake.nix). Remove this line to build from source.
+    package = inputs.dms.packages.${pkgs.stdenv.hostPlatform.system}.dms-shell;
 
     # ---- Module-level options (commented = upstream defaults; uncomment to override) ----
     # Source: ${dms}/distro/nix/options.nix and ${dms}/distro/nix/home.nix

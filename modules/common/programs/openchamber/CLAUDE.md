@@ -1,5 +1,7 @@
 # OpenChamber Module
 
+> **Disabled 2026-12-19** — the `(callPackage ./programs/openchamber/default.nix {})` line in `modules/common/packages.nix` (`terminalPackages`) is commented out to avoid a local `buildNpmPackage` on every nixpkgs bump. Files kept; uncomment that line to re-enable.
+
 Nix package derivation for **OpenChamber Web**, a browser-based GUI for the OpenCode AI coding agent. The package is built using `buildNpmPackage` from a pre-built tarball published on GitHub releases, so no npm build step runs during the Nix build -- only the native `node-pty` addon is compiled.
 
 ## Files

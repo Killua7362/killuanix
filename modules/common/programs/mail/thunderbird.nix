@@ -8,28 +8,28 @@
   tbAddons = {
     thunderbird-conversations = buildXpi {
       pname = "thunderbird-conversations";
-      version = "4.3.9";
+      version = "4.3.18";
       addonId = "gconversation@xulforum.org";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1045419/thunderbird_conversations-4.3.9-tb.xpi";
-      sha256 = "0ajw8p2z7vhhfb419i4kklzynrx23faf3lzw5y0hcrizfirxrljm";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1054602/thunderbird_conversations-4.3.18-tb.xpi";
+      sha256 = "0h88sym36vjyipqxj2fn6mcz62vjs0id6wk0zyrqr8s3mdpvr8rl";
       meta = {};
     };
 
     filtaquilla = buildXpi {
       pname = "filtaquilla";
-      version = "6.1";
+      version = "6.3.4";
       addonId = "filtaquilla@mesquilla.com";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1044060/filtaquilla-6.1-tb.xpi";
-      sha256 = "1xskqv7w2alhrjyyhd11rxpzffa9vplwm849ch4fiin75r1fdyd4";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1057284/filtaquilla-6.3.4-tb.xpi";
+      sha256 = "1icky22n5k7f42pblpx0jf96v6lryxni989p218ypz6cnig6ad3m";
       meta = {};
     };
 
     quicktext = buildXpi {
       pname = "quicktext";
-      version = "6.4";
+      version = "7.0.3";
       addonId = "{8845E3B3-E8FB-40E2-95E9-EC40294818C4}";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1040393/quicktext-6.4-tb.xpi";
-      sha256 = "0lnppqij2sf7vr8wn3wc6x3c6b0k0a2zq9f9fh65wvv9f7lr2zgb";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1055914/quicktext-7.0.3-tb.xpi";
+      sha256 = "0b38ck9y63xx6z1zwl2wyqw1qz6n5xkfha39f8cpri57d59j36xg";
       meta = {};
     };
 
@@ -44,10 +44,10 @@
 
     send-later = buildXpi {
       pname = "send-later";
-      version = "10.7.8";
+      version = "10.8.2";
       addonId = "sendlater3@kamens.us";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1042516/send_later-10.7.8-tb.xpi";
-      sha256 = "1w03qm7yid075hbgz9mv97vhvgaxhdi2mlarrpck2952r2xhwaf6";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1057142/send_later-10.8.2-tb.xpi";
+      sha256 = "1baizsmamxf6ndrhzv9rb3id04w9240vp17w7rlw6zzblxr5lgw5";
       meta = {};
     };
 
@@ -62,19 +62,19 @@
 
     removedupes = buildXpi {
       pname = "removedupes";
-      version = "0.6.4";
+      version = "0.6.9";
       addonId = "{a300a000-5e21-4ee0-a115-9ec8f4eaa92b}";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1042514/remove_duplicate_messages-0.6.4-tb.xpi";
-      sha256 = "0j033bahkkr6fv2kbsafjrjvj5qqypbgsfibfmm7lysjpb1j4grm";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1054189/remove_duplicate_messages-0.6.9-tb.xpi";
+      sha256 = "0s0rajrczzn4z7lhccladsac7s2wd5ch83qxsx6qb7p2a3yqqhm3";
       meta = {};
     };
 
     header-tools-lite = buildXpi {
       pname = "header-tools-lite";
-      version = "2.4.7";
+      version = "2.5.4";
       addonId = "headerToolsLite@kaosmos.nnp";
-      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1044067/header_tools_lite-2.4.7-tb.xpi";
-      sha256 = "10ksr7xwn9cr9lfcf48zzix0rr3w6dh7idgk9dhn8xhgdz2mvlsh";
+      url = "https://addons.thunderbird.net/thunderbird/downloads/file/1051215/header_tools_lite-2.5.4-tb.xpi";
+      sha256 = "0s21ljyc82wpxyihw1wmngrx92ay26ak1v2n983j4xz0hl9ibj4a";
       meta = {};
     };
   };

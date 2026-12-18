@@ -5,19 +5,27 @@
   kodiPlatform,
 }: let
   kodiPkgs = kodiPlatform.packages;
-in {
+  # jurialmunkey's GitHub tags (skin / skinvariables / tmdb-helper) are now
+  # Kodi 22 "Piers" builds — e.g. arctic.fuse.3 >= v3.5.0 requires
+  # xbmc.gui 5.18.0, which Kodi 21 "Omega" (nixpkgs kodi 21.x) lacks. His repo
+  # publishes separate Omega builds (xbmc.gui 5.17.0) under omega/zips/, so
+  # source these addons from there. Bump: read versions from
+  # ${omegaZips}/addons.xml. Switch back to GitHub tags once nixpkgs ships Kodi 22.
+  omegaZips = "https://raw.githubusercontent.com/jurialmunkey/repository.jurialmunkey/master/omega/zips";
+  fetchOmegaZip = namespace: version: hash:
+    pkgs.fetchzip {
+      url = "${omegaZips}/${namespace}/${namespace}-${version}.zip";
+      inherit hash;
+      extension = "zip";
+    };
+in rec {
   # ── Skin ──
   arcticFuseSkin = kodiPkgs.buildKodiAddon rec {
     pname = "arctic-fuse-3";
     namespace = "skin.arctic.fuse.3";
-    version = "3.1.17";
+    version = "3.8.5";
 
-    src = pkgs.fetchFromGitHub {
-      owner = "jurialmunkey";
-      repo = "skin.arctic.fuse.3";
-      tag = "v${version}";
-      hash = "sha256-ftRZWia9byHoL6vRCscxqGwIpdwbGUsMNXb/h2QpVgs=";
-    };
+    src = fetchOmegaZip namespace version "sha256-aBCg97G0EQArOMx/SDpQ1s4amqjqPcqCDKe4VFHO8PY=";
 
     meta = {
       homepage = "https://github.com/jurialmunkey/skin.arctic.fuse.3";
@@ -31,16 +39,14 @@ in {
   skinvariables = kodiPkgs.buildKodiAddon rec {
     pname = "skinvariables";
     namespace = "script.skinvariables";
-    version = "2.1.35";
+    version = "2.3.23";
 
-    src = pkgs.fetchFromGitHub {
-      owner = "jurialmunkey";
-      repo = "script.skinvariables";
-      tag = "v${version}";
-      hash = "sha256-AurclbDrf4aoBn3pphCvALKIHwkDh/7GVPAJuaD2Ej8=";
-    };
+    src = fetchOmegaZip namespace version "sha256-20WUBer+7v5qpNOoqaAjRrmhz9Y10zJ0VUW8U3lg/xM=";
 
-    propagatedBuildInputs = with kodiPkgs; [
+    # Custom jurialmunkey/infotagger below — nixpkgs ships 0.2.35 / 0.0.8,
+    # too old for skinvariables 2.3.x (>= 0.2.39) and tmdb-helper (>= 0.2.40,
+    # infotagger >= 0.1.0).
+    propagatedBuildInputs = [
       jurialmunkey
       infotagger
     ];
@@ -55,18 +61,57 @@ in {
     };
   };
 
+  jurialmunkey = kodiPkgs.buildKodiAddon rec {
+    pname = "jurialmunkey";
+    namespace = "script.module.jurialmunkey";
+    version = "0.2.41";
+
+    src = fetchOmegaZip namespace version "sha256-60EMzlT3EobKcQTg4/vnPzYTZgFoCZhSvrkW1aXGgeY=";
+
+    propagatedBuildInputs = [
+      kodiPkgs.requests
+      infotagger
+    ];
+
+    passthru.pythonPath = "resources/modules";
+
+    meta = {
+      homepage = "https://github.com/jurialmunkey/script.module.jurialmunkey";
+      description = "Common code for TMDbHelper and related jurialmunkey add-ons";
+      platforms = lib.platforms.all;
+      license = lib.licenses.gpl3Plus;
+    };
+  };
+
+  infotagger = kodiPkgs.buildKodiAddon rec {
+    pname = "infotagger";
+    namespace = "script.module.infotagger";
+    version = "0.1.0";
+
+    src = fetchOmegaZip namespace version "sha256-GnTtLQcb2Fsm3iGaUL/dW4hvqP7ZTUV5pWLccvkEcYw=";
+
+    passthru.pythonPath = "resources/modules";
+
+    meta = {
+      homepage = "https://github.com/jurialmunkey/script.module.infotagger";
+      description = "InfoTagVideo ListItem compatibility wrapper";
+      platforms = lib.platforms.all;
+      license = lib.licenses.gpl3Plus;
+    };
+  };
+
   # ── Video addons ──
   tmdb-helper = kodiPkgs.buildKodiAddon rec {
     pname = "tmdb-helper";
     namespace = "plugin.video.themoviedb.helper";
-    version = "6.15.1";
+    version = "6.22.9";
 
-    src = pkgs.fetchFromGitHub {
-      owner = "jurialmunkey";
-      repo = "plugin.video.themoviedb.helper";
-      tag = "v${version}";
-      hash = "sha256-u+v6+XDQsZwtotAW087VRHh1AdUghQupqSah1gpx8Ts=";
-    };
+    src = fetchOmegaZip namespace version "sha256-+I2qEdVa92BQKCWLy0mUA+JFhN9uMvhC+M4wxlXUuh0=";
+
+    propagatedBuildInputs = [
+      jurialmunkey
+      infotagger
+    ];
 
     meta = {
       homepage = "https://github.com/jurialmunkey/plugin.video.themoviedb.helper";
@@ -79,11 +124,11 @@ in {
   umbrella = kodiPkgs.buildKodiAddon {
     pname = "umbrella";
     namespace = "plugin.video.umbrella";
-    version = "6.7.81";
+    version = "6.8.04";
 
     src = pkgs.fetchzip {
-      url = "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.7.81.zip";
-      hash = "sha256-hGHOyhgFwqfVo3TkEIclxpTyGbwmYsPQH0a6oaN2/9E=";
+      url = "https://raw.githubusercontent.com/umbrellaplug/umbrellaplug.github.io/master/omega/zips/plugin.video.umbrella/plugin.video.umbrella-6.8.04.zip";
+      hash = "sha256-1fFQ6jGQpcPaP5eMB7cYcPDW/UC8XdChn0cC3InTCh8=";
       extension = "zip";
     };
 
@@ -98,11 +143,11 @@ in {
   fenlight = kodiPkgs.buildKodiAddon {
     pname = "fenlight";
     namespace = "plugin.video.fenlight";
-    version = "2.2.11";
+    version = "2.5.5";
 
     src = pkgs.fetchurl {
-      url = "https://github.com/thejason40/FenLightPlus/raw/main/packages/plugin.video.fenlight-2.2.11.zip";
-      hash = "sha256-ugyCMpeLpV8lDBQEQqRMWiR7fVniLYxvbl7QGFfx1DM=";
+      url = "https://github.com/thejason40/FenLightPlus/raw/main/packages/plugin.video.fenlight-2.5.5.zip";
+      hash = "sha256-OA1lY12JpAfo/Vc0qz4BgEVgbPPnJhIrmGrJ4NNSRg8=";
     };
 
     sourceRoot = "plugin.video.fenlight";
@@ -282,13 +327,13 @@ in {
   simkl = kodiPkgs.buildKodiAddon rec {
     pname = "simkl";
     namespace = "script.simkl";
-    version = "3.2.2";
+    version = "4.1.1";
 
     src = pkgs.fetchFromGitHub {
       owner = "SIMKL";
       repo = "script.simkl";
-      tag = version;
-      hash = "sha256-zmnw7wrY6LSC4LYbzlxN9lOf1U7cSfAd49ZN+XiWrF4=";
+      tag = "v${version}"; # tags gained a "v" prefix from 4.x
+      hash = "sha256-tLYCn2CaqV3z03w27/DcO28cs3G60+Mr1WQjXqPHYyE=";
     };
 
     meta = {
@@ -345,11 +390,11 @@ in {
   repo-jurialmunkey = kodiPkgs.buildKodiAddon {
     pname = "repository-jurialmunkey";
     namespace = "repository.jurialmunkey";
-    version = "3.4";
+    version = "3.7";
 
     src = pkgs.fetchurl {
-      url = "https://jurialmunkey.github.io/repository.jurialmunkey/repository.jurialmunkey-3.4.zip";
-      hash = "sha256-lyuovaDdFhCKFgFTTlR6d0Ui1zzSx5Gc5lGi0yr3o/0=";
+      url = "https://jurialmunkey.github.io/repository.jurialmunkey/repository.jurialmunkey-3.7.zip";
+      hash = "sha256-DVrmokcxox0EZ5tSVJ+6zvKOf+yCuBGgrwhM2AtR4ng=";
     };
 
     sourceRoot = "repository.jurialmunkey";

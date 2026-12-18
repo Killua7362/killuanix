@@ -67,16 +67,16 @@
   });
 
   # ── Combined LiteLLM + MCP image ──
-  # Built from python:3.12-slim so we control the base distro. Upstream
+  # Built from python:3.14-slim so we control the base distro. Upstream
   # ghcr.io/berriai/litellm:main-latest recently switched to a minimal base
   # without apt-get, which broke the previous layered approach.
   dockerfile = pkgs.writeText "Dockerfile.litellm-mcp" ''
-    FROM python:3.12-slim
+    FROM python:3.14-slim
 
-    # System deps + Node.js 22 (for npx MCP servers)
+    # System deps + Node.js 26 (for npx MCP servers)
     RUN apt-get update && apt-get install -y --no-install-recommends \
         curl ca-certificates git \
-      && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+      && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
       && apt-get install -y --no-install-recommends nodejs \
       && rm -rf /var/lib/apt/lists/*
 

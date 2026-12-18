@@ -42,7 +42,8 @@ Writes a single `gtkCss` string into both `gtk.gtk3.extraCss` and `gtk.gtk4.extr
 - **qt5ct / qt6ct** — written as a safety net for apps that bypass Kvantum. `static.conf` holds a `[ColorScheme]` with `active_colors` / `disabled_colors` / `inactive_colors` derived from the palette; `qt5ct.conf` / `qt6ct.conf` point `style=kvantum` with `custom_palette=true` and `icon_theme=Adwaita`.
 - **Packages** — installs `libsForQt5.qtstyleplugin-kvantum` and `qt6Packages.qtstyleplugin-kvantum`.
 - **Forced options** — `qt.platformTheme.name = "qtct"` and `qt.style = "kvantum"` via `lib.mkForce`.
-- **Session variables** (`lib.mkForce`) — `QT_QPA_PLATFORMTHEME=qt5ct`, `QT_QPA_PLATFORMTHEME_QT6=qt6ct`, `QT_STYLE_OVERRIDE=kvantum-dark`.
+- **Session variables** (`lib.mkForce`) — `QT_QPA_PLATFORMTHEME=qt5ct`, `QT_QPA_PLATFORMTHEME_QT6=qt6ct`, `QT_STYLE_OVERRIDE=kvantum-dark`. These are global (Hyprland-oriented).
+- **Plasma reset** — `~/.config/plasma-workspace/env/10-reset-qt-overrides.sh` (sourced only by `startplasma`) re-exports `QT_QPA_PLATFORMTHEME{,_QT6}=kde` + `QT_STYLE_OVERRIDE=Breeze`. Without it, Plasma's QML tries to load `kvantum-dark` as a QtQuick Controls style and the panel/wallpaper/kwin switcher fail to load (`module "kvantum-dark" is not installed`).
 
 ## Matugen helpers (matugen.nix)
 

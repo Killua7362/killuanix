@@ -157,6 +157,17 @@ in {
     };
 
     xdg.configFile = {
+      # Plasma-only: the qtct/kvantum overrides above are for Hyprland. Under
+      # Plasma, qt6ct replaces KDE's platform theme and QML then tries to load
+      # "kvantum-dark" as a QtQuick Controls style → panel/wallpaper/kwin QML
+      # fail ("module kvantum-dark is not installed"). startplasma sources these
+      # scripts before syncing env to systemd/dbus, so plasmashell gets the fix.
+      "plasma-workspace/env/10-reset-qt-overrides.sh".text = ''
+        export QT_QPA_PLATFORMTHEME=kde
+        export QT_QPA_PLATFORMTHEME_QT6=kde
+        export QT_STYLE_OVERRIDE=Breeze
+      '';
+
       # Qt palette (fallback + source of truth for non-Kvantum rendering)
       "qt5ct/colors/static.conf".text = colorScheme;
       "qt6ct/colors/static.conf".text = colorScheme;

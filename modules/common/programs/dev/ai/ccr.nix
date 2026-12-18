@@ -30,7 +30,7 @@
 
   ccr = pkgs.writeShellApplication {
     name = "ccr";
-    runtimeInputs = [pkgs.nodejs_22];
+    runtimeInputs = [pkgs.nodejs_latest];
     text = ''
       export NPM_CONFIG_CACHE="''${XDG_CACHE_HOME:-$HOME/.cache}/ccr/npm-cache"
       export NPM_CONFIG_PREFIX="''${XDG_CACHE_HOME:-$HOME/.cache}/ccr/npm-prefix"

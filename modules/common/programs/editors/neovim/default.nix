@@ -9,6 +9,7 @@
   # Build mcp-hub from npm
   mcp-hub = pkgs.buildNpmPackage {
     pname = "mcp-hub";
+    nodejs = pkgs.nodejs_latest;
     version = "latest";
     src = pkgs.fetchFromGitHub {
       owner = "ravitemer"; # Adjust if different

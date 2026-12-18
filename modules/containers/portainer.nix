@@ -4,7 +4,9 @@
     autoStart = false;
 
     containerConfig = {
-      image = "docker.io/portainer/portainer-ce:2.21.5";
+      # 2.45.6 = current LTS (2026-12-17). One-way: it migrates portainer_data
+      # on first start; no downgrade to 2.21.
+      image = "docker.io/portainer/portainer-ce:2.45.6";
       publishPorts = [
         "8000:8000"
         "9443:9443"

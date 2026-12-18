@@ -40,7 +40,7 @@
 
   cosmosMcpWrapper = pkgs.writeShellApplication {
     name = "mcp-cosmos";
-    runtimeInputs = [pkgs.nodejs pkgs.git];
+    runtimeInputs = [pkgs.nodejs_latest pkgs.git];
     text = ''
       cache="''${XDG_CACHE_HOME:-$HOME/.cache}/mcp-cosmos/${ref}"
       if [ ! -e "$cache/dist/index.js" ]; then

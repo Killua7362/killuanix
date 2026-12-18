@@ -32,8 +32,8 @@
   datalayerSrc = pkgs.fetchFromGitHub {
     owner = "datalayer";
     repo = "jupyter-mcp-server";
-    rev = "e6cfd4924ba34b2f381a1730c96dce30cf57667c";
-    hash = "sha256-4fKpVHtRvecbGZrtVRVHxMvvAt0RvjmUx9b63X7MK6w=";
+    rev = "205215c2be5390e40ba99b93ff726bf14c5ff32c"; # 2026-12-16 HEAD
+    hash = "sha256-2S8WFlZ2ZYDVuHrOR4jytZeT33y6mIIwdY4UJq8gRYU=";
   };
 
   # Key the writable workdir on the store-path hash, so rev bumps invalidate
@@ -62,6 +62,8 @@
         JUPYTER_TOKEN="pending-start_jupyter"
       fi
       export JUPYTER_URL JUPYTER_TOKEN
+      export UV_PYTHON=${pkgs.python3.interpreter}
+      export UV_PYTHON_DOWNLOADS=never
 
       workdir="''${XDG_CACHE_HOME:-$HOME/.cache}/mcp-servers/jupyter-${srcKey}"
       if [ ! -e "$workdir/.ready" ]; then
@@ -70,7 +72,9 @@
         touch "$workdir/.ready"
       fi
       cd "$workdir"
-      exec uv run jupyter-mcp-server "$@"
+      # Console script renamed upstream (jupyter-mcp-server -> jupyter-mcp);
+      # bare invocation = stdio transport, reads JUPYTER_URL / JUPYTER_TOKEN.
+      exec uv run jupyter-mcp "$@"
     '';
   };
 
@@ -128,6 +132,9 @@
     name = "mcp-jupyter-env";
     runtimeInputs = [pkgs.uv jupyterlab-rtc pkgs.xdg-utils];
     text = ''
+      # create_env defaults to this interpreter (no per-env Python pin).
+      export UV_PYTHON=${pkgs.python3.interpreter}
+      export UV_PYTHON_DOWNLOADS=never
       export JUPYTER_CONFIG_PATH="${jupyterlab-config-dir}''${JUPYTER_CONFIG_PATH:+:$JUPYTER_CONFIG_PATH}"
       exec ${jupyter-env-mcp}/bin/jupyter-env-mcp "$@"
     '';

@@ -105,21 +105,25 @@ mcp = FastMCP("jupyter-env")
 
 
 @mcp.tool()
-def create_env(name: str, packages: list[str] | None = None, python: str = "3.12") -> dict[str, Any]:
+def create_env(name: str, packages: list[str] | None = None, python: str | None = None) -> dict[str, Any]:
     """
     Create a new Python environment with uv and register it as a Jupyter kernel.
 
     Args:
         name: Env identifier. Becomes the kernel name and dir name.
         packages: Extra PyPI packages to install. ipykernel is always added.
-        python: Python version spec passed to `uv venv --python`.
+        python: Optional Python version spec for `uv venv --python`. Default:
+            $UV_PYTHON (the nix-provided interpreter set by the wrapper).
     """
     _ensure_dirs()
     env_dir = _env_dir(name)
     if env_dir.exists():
         raise RuntimeError(f"env {name!r} already exists at {env_dir}")
 
-    _check(_run([UV, "venv", "--python", python, str(env_dir)]), "uv venv")
+    venv_cmd = [UV, "venv", str(env_dir)]
+    if python:
+        venv_cmd[2:2] = ["--python", python]
+    _check(_run(venv_cmd), "uv venv")
 
     pkgs = ["ipykernel", *(packages or [])]
     _check(

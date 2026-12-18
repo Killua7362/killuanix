@@ -5,7 +5,7 @@
     # syntax=docker/dockerfile:1
 
     # Build stage
-    FROM node:18-alpine AS build
+    FROM node:26-alpine AS build
     WORKDIR /app
     RUN apk add --no-cache python3 make g++
     COPY package*.json ./
@@ -14,7 +14,7 @@
     RUN npm run build
 
     # Runtime stage
-    FROM node:18-alpine
+    FROM node:26-alpine
     WORKDIR /app
     COPY --from=build /app/dist ./dist
     COPY --from=build /app/package*.json ./
@@ -45,8 +45,8 @@
   mcp-server-src = pkgs.fetchFromGitHub {
     owner = "ravitemer";
     repo = "mcp-hub";
-    rev = "9c7670a4c341ed3cf738a6242c0fde1cea40bccf";
-    hash = "sha256-KakvXZf0vjdqzyT+LsAKHEr4GLICGXPmxl1hZ3tI7Yg=";
+    rev = "9d757d6c80942f27c7912e8e7cbf7f93e67c2b16"; # v5.1.0 (2026-12-18); needs node >= 22
+    hash = "sha256-p1czTUh8CXiuG1VjwFUZRUAjS6E/YeWnpYc+EesARkY=";
   };
 
   buildContext = pkgs.runCommand "mcp-server-context" {} ''

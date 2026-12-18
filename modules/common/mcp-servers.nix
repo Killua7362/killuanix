@@ -107,8 +107,8 @@
     gitSource = {
       owner = "jwingnut";
       repo = "mcp-libre";
-      rev = "69ef5e55bf0258af03f6aed6667c81fc133643c3";
-      hash = "sha256-8W7cOZ6YpyHg2U6uJ/wAnqVG7PAEo8hKxKmju55akWk=";
+      rev = "3b8e3b69b62a94c6e394bafbf1a1bdbf3eece5a2"; # 2026-09-10 HEAD
+      hash = "sha256-gUjJfaBKxQFLw35QiInxwh3wrY/gmSXJ8zbmspnqWSo=";
     };
     runtime = "uv-run";
     entrypoint = "libreoffice_mcp_server.py";

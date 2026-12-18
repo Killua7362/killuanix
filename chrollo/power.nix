@@ -66,7 +66,12 @@
     description = "Seed power profile from AC state on boot";
     after = ["power-profiles-daemon.service"];
     wants = ["power-profiles-daemon.service"];
-    wantedBy = ["multi-user.target"];
+    # graphical.target, not multi-user.target: upstream ppd's unit is now
+    # `After=multi-user.target display-manager.target` + WantedBy=graphical.
+    # WantedBy=multi-user would add an implicit Before=multi-user.target →
+    # ordering cycle (multi-user → this → ppd → multi-user) and activation
+    # fails with "Transaction order is cyclic".
+    wantedBy = ["graphical.target"];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "power-profile-boot" ''

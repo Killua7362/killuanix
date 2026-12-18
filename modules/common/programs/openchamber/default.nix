@@ -8,11 +8,13 @@
   python3,
   pkg-config,
   node-gyp,
+  nodejs_latest,
 }: let
   version = "1.8.5";
 in
   buildNpmPackage {
     pname = "openchamber-web";
+    nodejs = nodejs_latest; # repo-wide Node policy (untested while disabled)
     inherit version;
 
     # Use the pre-built tarball from GitHub releases rather than the npm registry.

@@ -12,7 +12,7 @@
   # via Style Settings — see the obsidian-style-settings entry below.
   anuppuccinSrc = builtins.fetchGit {
     url = "https://github.com/AnubisNekhet/AnuPpuccin";
-    rev = "82d207c646904e7af371ced499f682fbdfad1012";
+    rev = "a15aabc1cf14fea7f80c7ab5b348e31f5c213761"; # 2026-12-02 (master HEAD)
     shallow = true;
   };
   anuppuccinTheme = pkgs.runCommand "obsidian-theme-anuppuccin" {} ''
@@ -138,12 +138,13 @@
   '';
 
   # The nixpille overlay only has 0.2.0 which has known issues; pin to latest
-  # from the obsidian-community fork (the canonical source per community-plugins.json).
+  # from community-archive/obsidian-image-toolkit (canonical per community-plugins.json;
+  # formerly obsidian-community). 1.4.3 is the newest tag — GitHub mislabels 0.2.0 as "latest".
   imageToolkit = pkgs.stdenv.mkDerivation {
     pname = "obsidian-image-toolkit";
     version = "1.4.3";
     src = pkgs.fetchzip {
-      url = "https://github.com/obsidian-community/obsidian-image-toolkit/releases/download/1.4.3/obsidian-image-toolkit-1.4.3.zip";
+      url = "https://github.com/community-archive/obsidian-image-toolkit/releases/download/1.4.3/obsidian-image-toolkit-1.4.3.zip";
       hash = "sha256-j5uTxEgAedx9uqduYdM4gkfqs6/sxDG5nP9IRt3xBks=";
     };
     installPhase = ''
@@ -291,7 +292,7 @@ in {
           op.obsidian-icon-folder
           op.notebook-navigator
           # Image Toolkit: zoom with Ctrl+scroll and drag-to-pan with left click.
-          # Pinned to 1.4.2 — nixpille overlay only has 0.2.0 (known issues).
+          # Pinned to 1.4.3 — nixpille overlay only has 0.2.0 (known issues).
           imageToolkit
         ];
 

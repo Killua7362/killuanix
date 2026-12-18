@@ -8,7 +8,10 @@ in {
     autoStart = false;
 
     containerConfig = {
-      image = "docker.io/library/mongo:7.0";
+      # 8.0 = current LTS. 7.0 -> 8.0 is a supported in-place upgrade (data keeps
+      # FCV 7.0 until you run setFeatureCompatibilityVersion "8.0"; only after
+      # that is a downgrade impossible). Rapid releases (8.1-8.3) skipped.
+      image = "docker.io/library/mongo:8.0";
       publishPorts = ["27017:27017"];
       volumes = [
         "boeing_mongo_data:/data/db:z"

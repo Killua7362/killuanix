@@ -5,7 +5,7 @@
 # API keys, read by systemd services running as root.
 #
 # Decrypted secrets land under /run/secrets/<name> with mode 0400, owned by root.
-{...}: {
+{config, ...}: {
   sops = {
     age.keyFile = "/home/killua/.config/sops/age/keys.txt";
     defaultSopsFile = ../../secrets/personal.yaml;
@@ -100,41 +100,65 @@
       trakt_username = {};
       tmdb_api_key = {};
 
-      # ── Matrix stack (modules/containers/matrix) ──
-      # Postgres superuser + per-service role passwords.
-      matrix_postgres_password = {};
-      matrix_synapse_db_password = {};
-      # Synapse-side appservice/registration secret. Anyone holding this can
-      # mint user accounts via the admin API.
-      matrix_synapse_registration_secret = {};
+      # GitHub classic PAT (ghp_…), shared with the HM clipboard-menu entry.
+      # Rendered into the nix access-tokens include below.
+      "clipboard/killua_github_token" = {};
 
-      # Per-bridge: db_password / as_token / hs_token / pickle_key.
-      # Tokens are 32-byte hex strings shared between the bridge's config and
-      # the synapse-side registration file — they prove appservice identity.
-      # pickle_key is the local key used by the bridge to encrypt its own
-      # E2EE session state; rotating it nukes encrypted history for that bridge.
-      matrix_bridge_telegram_db_password = {};
-      matrix_bridge_telegram_as_token = {};
-      matrix_bridge_telegram_hs_token = {};
-      matrix_bridge_telegram_pickle_key = {};
-      # Telegram-only: app credentials from https://my.telegram.org → API development tools.
-      matrix_bridge_telegram_api_id = {};
-      matrix_bridge_telegram_api_hash = {};
+      # ── Matrix stack (modules/containers/matrix) — DISABLED 2026-12-19 ──
+      # Synapse + mautrix bridge secrets commented out with the stack; the
+      # keys stay in secrets/personal.yaml. Uncomment with ./matrix import.
+      # # Postgres superuser + per-service role passwords.
+      # matrix_postgres_password = {};
+      # matrix_synapse_db_password = {};
+      # # Synapse-side appservice/registration secret. Anyone holding this can
+      # # mint user accounts via the admin API.
+      # matrix_synapse_registration_secret = {};
 
-      matrix_bridge_whatsapp_db_password = {};
-      matrix_bridge_whatsapp_as_token = {};
-      matrix_bridge_whatsapp_hs_token = {};
-      matrix_bridge_whatsapp_pickle_key = {};
+      # # Per-bridge: db_password / as_token / hs_token / pickle_key.
+      # # Tokens are 32-byte hex strings shared between the bridge's config and
+      # # the synapse-side registration file — they prove appservice identity.
+      # # pickle_key is the local key used by the bridge to encrypt its own
+      # # E2EE session state; rotating it nukes encrypted history for that bridge.
+      # matrix_bridge_telegram_db_password = {};
+      # matrix_bridge_telegram_as_token = {};
+      # matrix_bridge_telegram_hs_token = {};
+      # matrix_bridge_telegram_pickle_key = {};
+      # # Telegram-only: app credentials from https://my.telegram.org → API development tools.
+      # matrix_bridge_telegram_api_id = {};
+      # matrix_bridge_telegram_api_hash = {};
 
-      matrix_bridge_meta_instagram_db_password = {};
-      matrix_bridge_meta_instagram_as_token = {};
-      matrix_bridge_meta_instagram_hs_token = {};
-      matrix_bridge_meta_instagram_pickle_key = {};
+      # matrix_bridge_whatsapp_db_password = {};
+      # matrix_bridge_whatsapp_as_token = {};
+      # matrix_bridge_whatsapp_hs_token = {};
+      # matrix_bridge_whatsapp_pickle_key = {};
 
-      matrix_bridge_meta_messenger_db_password = {};
-      matrix_bridge_meta_messenger_as_token = {};
-      matrix_bridge_meta_messenger_hs_token = {};
-      matrix_bridge_meta_messenger_pickle_key = {};
+      # matrix_bridge_meta_instagram_db_password = {};
+      # matrix_bridge_meta_instagram_as_token = {};
+      # matrix_bridge_meta_instagram_hs_token = {};
+      # matrix_bridge_meta_instagram_pickle_key = {};
+
+      # matrix_bridge_meta_messenger_db_password = {};
+      # matrix_bridge_meta_messenger_as_token = {};
+      # matrix_bridge_meta_messenger_hs_token = {};
+      # matrix_bridge_meta_messenger_pickle_key = {};
+    };
+
+    # Authenticated GitHub fetches for nix (5000 req/h vs 60 anonymous) —
+    # stops `nix flake update` hitting "API rate limit exceeded". Owned by
+    # killua because flake fetching runs in the user's nix client, not the
+    # daemon, so the user must be able to read the include.
+    templates."nix-access-tokens.conf" = {
+      owner = "killua";
+      mode = "0400";
+      content = ''
+        access-tokens = github.com=${config.sops.placeholder."clipboard/killua_github_token"}
+      '';
     };
   };
+
+  # `!include` (not `include`) — silently skipped if the file is absent,
+  # e.g. on first boot before sops-nix has rendered templates.
+  nix.extraOptions = ''
+    !include ${config.sops.templates."nix-access-tokens.conf".path}
+  '';
 }

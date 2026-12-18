@@ -13,7 +13,7 @@
     sourcePreference = "wheel";
   };
 
-  python = pkgs.python312;
+  python = pkgs.python3;
 
   pythonSet =
     (pkgs.callPackage pyproject-nix.build.packages {inherit python;}).overrideScope

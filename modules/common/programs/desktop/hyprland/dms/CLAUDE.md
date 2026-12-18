@@ -7,6 +7,8 @@ This folder configures `programs.dank-material-shell` (HM module from flake inpu
 `~/.config/DankMaterialShell/settings.json`); the Nix module system merges them
 attribute-wise.
 
+**Binary cache (2026-12-19):** `default.nix` sets `package = inputs.dms.packages.<sys>.dms-shell` — the dms flake's own build against **its own** locked nixpkgs, pushed by upstream CI to `nix-cache.duxlabs.dev` (key `dux-1:…`, added to `nixConfig` + both hosts' `nix.settings`). The `dms` input therefore must **not** `follows = "nixpkgs"`, or the hash changes and dms-shell + its embedded `dux-qt-runtime` (the Quickshell fork that replaced the separate `quickshell` package upstream; `quickshell.package` option was removed) rebuild locally. The package's wrapper sets its own Qt/QML paths, so Qt skew vs the system is fine. Drop the `package` line to build from source again.
+
 `default.nix` owns everything outside the settings attrset: `enable`,
 `systemd.enable = true` (DMS runs as a **systemd user service** — the wanted-by
 target is wired by upstream `home.nix`; the only sub-options are `enable` +

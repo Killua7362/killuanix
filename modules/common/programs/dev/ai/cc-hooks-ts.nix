@@ -38,7 +38,7 @@
   ...
 }: let
   # Keep in sync with Notes/claude/hooks/package.json.
-  version = "2.1.203";
+  version = "2.1.346";
 
   hooksSrc = "${config.home.homeDirectory}/killuanix/Notes/claude/hooks";
 
@@ -60,8 +60,13 @@
 
       # bun resolves node_modules by walking up from the hook file's REAL path
       # (Notes/claude/hooks), so point a symlink there at the cache install.
-      if [ -d "$cache/node_modules" ] && [ ! -e "$hooks/node_modules" ]; then
-        ln -sfn "$cache/node_modules" "$hooks/node_modules" 2>/dev/null || true
+      # Re-point it when it targets another version's cache (a stale link from
+      # before a `version` bump would otherwise keep the old install live);
+      # never touch a real node_modules dir.
+      link="$hooks/node_modules"
+      if [ -d "$cache/node_modules" ] && { [ -L "$link" ] || [ ! -e "$link" ]; } \
+        && [ "$(readlink "$link" 2>/dev/null)" != "$cache/node_modules" ]; then
+        ln -sfn "$cache/node_modules" "$link" 2>/dev/null || true
       fi
 
       exec bun run --silent "$1"

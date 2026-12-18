@@ -15,6 +15,12 @@
         "x-scheme-handler/unknown" = ["firefox-nightly.desktop"];
         "application/xhtml+xml" = ["firefox-nightly.desktop"];
 
+        # App URL schemes (were added at runtime by the apps themselves, which
+        # clobbered the HM symlink). postman.desktop is lowercase in nixpkgs;
+        # jetbrainsd.desktop is written to ~/.local/share/applications by JetBrains.
+        "x-scheme-handler/postman" = ["postman.desktop"];
+        "x-scheme-handler/jetbrains" = ["jetbrainsd.desktop"];
+
         # File manager
         "inode/directory" = ["nemo.desktop"];
 

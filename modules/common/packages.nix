@@ -30,7 +30,7 @@
       nix-prefetch-github
       nix-script
       update-nix-fetchgit
-      nodejs_22
+      nodejs_latest
       tree-sitter
       sops
       age
@@ -47,9 +47,10 @@
         inherit (inputs) uv2nix pyproject-nix pyproject-build-systems;
       })
       inputs.ghgrab.packages.${pkgs.stdenv.hostPlatform.system}.default
-      # RTK (Rust Token Killer): compresses verbose dev-command output before
-      # it reaches Claude Code. Not in nixpkgs; built from the upstream git tag.
-      (pkgs.callPackage ../../packages/rtk/package.nix {})
+      # RTK (Rust Token Killer) — disabled 2026-12-19: local Rust build on
+      # every nixpkgs bump, and Claude no longer routes through it. Re-enable
+      # together with ./programs/dev/ai/rtk.nix in dev/ai/default.nix.
+      # (pkgs.callPackage ../../packages/rtk/package.nix {})
     ];
 
   # Terminal and shell packages
@@ -68,7 +69,8 @@
         ];
         text = builtins.readFile "${pkgs.nix-search-tv.src}/nixpkgs.sh";
       })
-      (callPackage ./programs/openchamber/default.nix {})
+      # openchamber-web — disabled 2026-12-19 (local buildNpmPackage).
+      # (callPackage ./programs/openchamber/default.nix {})
     ];
 
   # Desktop packages (Linux specific)
@@ -119,17 +121,11 @@
       wl-clipboard
       cliphist
       libreoffice-qt6-fresh
-      # Sublime Text 4 stable build 4215. nixpkgs still ships 4200 (the old
-      # Python 3.3 plug-in host + EOL OpenSSL 1.1), so build the newer
-      # release from nixpkgs' own sublime/4/common.nix — for >=4205 it wires
-      # the Python 3.14 plug-in host against openssl_3_5, no insecure pkgs.
-      # Bump buildVersion + hashes on upgrade; drop once nixpkgs catches up.
-      ((pkgs.callPackage (import "${pkgs.path}/pkgs/applications/editors/sublime/4/common.nix" {
-          buildVersion = "4215";
-          x64sha256 = "wVP0GNOrJrkOzOjAKoLk6WECXtemX34lBgpUV9Q+iNk=";
-          aarch64sha256 = "0xRmWkJy8zVRUDQyNyo0UW27WpoS3OKkcELBlC9m7nk=";
-        }))
-        {})
+      # Sublime Text 4 — plain nixpkgs attr (substituted from cache.nixos.org).
+      # nixpkgs ships stable 4215 with the Python 3.14 plug-in host on
+      # openssl_3_5 (no insecure deps); the former local common.nix build +
+      # meta overrideAttrs was dropped 2026-12-19 so it no longer builds locally.
+      sublime4
       loupe
       mpv
       papers

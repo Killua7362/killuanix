@@ -36,7 +36,31 @@
   ...
 }: let
   registry = inputs.self.commonModules.mcpServers;
-  mcp = inputs.mcp-servers-nix.packages.${pkgs.stdenv.hostPlatform.system};
+  mcpRaw = inputs.mcp-servers-nix.packages.${pkgs.stdenv.hostPlatform.system};
+  # Repo-wide runtime policy: Node = `nodejs_latest`, Python = `python3` (the
+  # newest of each that cache.nixos.org builds). natsukium pins its TS servers
+  # to a specific `nodejs_NN` callPackage arg; re-point any such arg at
+  # nodejs_latest. Only args the package actually declares are passed, so an
+  # upstream rename (nodejs_24 → nodejs_26) can't break eval — it just stops
+  # overriding until this list is extended.
+  nodeArgs = lib.genAttrs ["nodejs" "nodejs_22" "nodejs_24" "nodejs_26"] (_: pkgs.nodejs_latest);
+  mcp =
+    builtins.mapAttrs (
+      _: p: let
+        wanted = lib.intersectAttrs (p.override.__functionArgs or {}) nodeArgs;
+      in
+        if wanted != {}
+        then p.override wanted
+        else p
+    )
+    mcpRaw;
+
+  # Pin every uv/uvx-launched MCP to the same nix Python instead of letting uv
+  # pick (or download) its own interpreter. Exported from each uv wrapper.
+  uvPythonEnv = ''
+    export UV_PYTHON=${pkgs.python3.interpreter}
+    export UV_PYTHON_DOWNLOADS=never
+  '';
 
   # Cherry-pick individual skills from larger flake-input repos where you
   # don't want the whole tree. Key = skill name (becomes ~/.claude/skills/<key>/),
@@ -114,6 +138,7 @@
         export MCP_SRC=${src}
         export MCP_RUNTIME=${lib.escapeShellArg runtime}
         export MCP_ENTRYPOINT=${lib.escapeShellArg entrypoint}
+        ${uvPythonEnv}
         exec bash ${./claude/scripts/mcp-git-server.sh} "$@"
       '';
     };
@@ -135,7 +160,7 @@
   }:
     pkgs.writeShellApplication {
       name = "mcp-${name}";
-      runtimeInputs = [pkgs.nodejs_22];
+      runtimeInputs = [pkgs.nodejs_latest];
       text = ''
         export NPM_CONFIG_CACHE="''${XDG_CACHE_HOME:-$HOME/.cache}/${cacheNamespace}/npm-cache"
         export NPM_CONFIG_PREFIX="''${XDG_CACHE_HOME:-$HOME/.cache}/${cacheNamespace}/npm-prefix"
@@ -160,6 +185,7 @@
       runtimeInputs = [pkgs.uv];
       text = ''
         export UV_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/${cacheNamespace}/uv-cache"
+        ${uvPythonEnv}
         mkdir -p "$UV_CACHE_DIR"
         exec uvx ${lib.escapeShellArg package} "$@"
       '';
@@ -236,6 +262,13 @@
   # CLAUDE_CONFIG_DIR, we don't replace it — we just rewrite that dir's
   # settings.json from symlink-into-store into a writable copy. One conditional
   # covers both code paths so the launchers don't need parallel logic.
+  # Option B secret-dir isolation (bwrap mount namespace hiding
+  # ~/killuanix/secrets + ~/.config/sops/age from claude and its children).
+  # DISABLED 2026-12-19 by user choice — flip to `true` to restore. With it
+  # off, claude runs unsandboxed; claudeExtraPath/claudeExtraEnv are still
+  # applied as plain exports (pkexec broker shim, read-only git creds).
+  maskSecretDirs = false;
+
   overlayClaude = pkgs.writeShellApplication {
     name = "claude";
     runtimeInputs = [pkgs.coreutils pkgs.findutils pkgs.inotify-tools];
@@ -350,7 +383,7 @@
       fi
 
       ${
-        if pkgs.stdenv.isLinux
+        if pkgs.stdenv.isLinux && maskSecretDirs
         then ''
           # ── Option B: mask the secret dirs via a mount namespace ────────
           # Every `claude` on this host (bare, ccmanager, or a launcher)
@@ -379,6 +412,20 @@
             '')
             config.local.claudeExtraEnv)}
           ${pkgs.bubblewrap}/bin/bwrap "''${_mask_args[@]}" -- "$claude_bin" "$@"
+        ''
+        else if pkgs.stdenv.isLinux
+        then ''
+          # Sandbox disabled (maskSecretDirs = false): no mount namespace, the
+          # secret dirs are visible. Still apply the claude-only PATH/env
+          # (pkexec broker shim, read-only git creds) so those keep working.
+          ${lib.optionalString (config.local.claudeExtraPath != []) ''
+            export PATH="${lib.concatStringsSep ":" config.local.claudeExtraPath}:$PATH"
+          ''}
+          ${lib.concatStrings (lib.mapAttrsToList (name: value: ''
+              export ${name}=${lib.escapeShellArg value}
+            '')
+            config.local.claudeExtraEnv)}
+          "$claude_bin" "$@"
         ''
         else ''"$claude_bin" "$@"''
       }
@@ -501,14 +548,17 @@ in {
         # surface is blocked from the secret dirs regardless of mode. Absolute
         # + repo-relative forms; the namespace covers the Bash surface the
         # tool-path globs can't.
-        permissions.deny = [
-          "Read(/home/killua/killuanix/secrets/**)"
-          "Edit(/home/killua/killuanix/secrets/**)"
-          "Read(/home/killua/.config/sops/age/**)"
-          "Edit(/home/killua/.config/sops/age/**)"
-          "Read(secrets/**)"
-          "Edit(secrets/**)"
-        ];
+        #
+        # DISABLED 2026-12-19 by user choice (with the bwrap mask —
+        # `maskSecretDirs` — and the deny-secrets.ts hook). Uncomment to restore.
+        # permissions.deny = [
+        #   "Read(/home/killua/killuanix/secrets/**)"
+        #   "Edit(/home/killua/killuanix/secrets/**)"
+        #   "Read(/home/killua/.config/sops/age/**)"
+        #   "Edit(/home/killua/.config/sops/age/**)"
+        #   "Read(secrets/**)"
+        #   "Edit(secrets/**)"
+        # ];
 
         # NB: does NOT stop the native updater — ~/.claude.json's
         # `autoUpdatesProtectedForNative` keeps it installing new builds
@@ -563,6 +613,19 @@ in {
           repo = "JuliusBrussee/caveman";
         };
 
+        # JasonGDG/claude-zsh-compat — `zsh-compat` plugin. A SessionStart hook
+        # appends one line to $CLAUDE_ENV_FILE that sources lib/compat.zsh
+        # before every Bash tool command when the tool shell is zsh: setopt
+        # NO_NOMATCH NO_EQUALS SH_WORD_SPLIT (bash-like unmatched globs,
+        # `=word`, word splitting) + a `timeout` shim only if none exists.
+        # Fixes silent `(eval):1: no matches found: --include=*.nix` failures.
+        # Equivalent to `claude plugin marketplace add JasonGDG/claude-zsh-compat`
+        # + `claude plugin install zsh-compat@claude-zsh-compat`.
+        extraKnownMarketplaces.claude-zsh-compat.source = {
+          source = "github";
+          repo = "JasonGDG/claude-zsh-compat";
+        };
+
         # obra/superpowers-marketplace — Jesse Vincent's Superpowers plugin.
         # Enforces a seven-phase dev pipeline (Brainstorm → Spec → Plan → TDD
         # → Subagent Dev → Review → Finalize) with mandatory test-first
@@ -591,6 +654,7 @@ in {
           "ruflo-testgen@ruflo" = false; # Test gap detection + TDD
           "ruflo-docs@ruflo" = false; # Doc generation + drift detection
           "caveman@caveman" = true; # Token-compressed response style + Shrink MCP
+          "zsh-compat@claude-zsh-compat" = true; # bash-like zsh opts for the Bash tool
           "superpowers@superpowers-marketplace" = false; # per-project; opt in via `claude-kit lazy add plugin superpowers@superpowers-marketplace`
         };
       };
@@ -614,7 +678,7 @@ in {
     # of the form `⛏ Nk`. Bypasses upstream `caveman-stats.js` (which would
     # render the same lifetime total in every concurrent session). Lifetime /
     # 5h-block aggregation lives separately in `caveman`. `node`
-    # resolves from PATH (provided by nodejs_22 in ruflo-cli.nix /
+    # resolves from PATH (provided by nodejs_latest in ruflo-cli.nix /
     # claude-flow-cli.nix). Savings ratio: caveman `full`-mode benchmark
     # (~65% mean per-task token reduction; only mode with benchmark data).
     local.extraHooks.Stop = [

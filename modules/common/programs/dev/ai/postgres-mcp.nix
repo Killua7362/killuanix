@@ -68,6 +68,15 @@
 
   shortName = db: lib.removeSuffix "_db" db;
 
+  # postgres-mcp 0.3.0 hard-pins `pglast==7.2.0`, which is no longer on PyPI
+  # (the 7.x line now starts at 7.20) — a cold uv cache can't resolve it at
+  # all. Override to the newest 7.x (same major API; ships cp314 wheels).
+  # Verified 2026-12-19: imports + parses + `--help` on nix Python 3.14.
+  # Drop once upstream releases with a resolvable pglast pin.
+  uvOverrides = pkgs.writeText "postgres-mcp-overrides.txt" ''
+    pglast==7.25
+  '';
+
   # `sslmode=require`: the ssh -L leg is plain TCP but the Azure PG endpoint
   # negotiates TLS end-to-end; `require` (not verify-full) tolerates the
   # 127.0.0.1 hostname mismatch the tunnel introduces.
@@ -77,6 +86,8 @@
       runtimeInputs = [pkgs.uv];
       text = ''
         export UV_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/mcp-postgres/uv-cache"
+        export UV_PYTHON=${pkgs.python3.interpreter}
+        export UV_PYTHON_DOWNLOADS=never
         mkdir -p "$UV_CACHE_DIR"
         # DATABASE_URI carries the password — source it from the sops-rendered
         # env file so it never lands in the nix store or process argv.
@@ -84,7 +95,7 @@
         # shellcheck disable=SC1091
         . "${envPath}"
         set +a
-        exec uvx --from "postgres-mcp==0.3.0" --with "mcp<2" \
+        exec uvx --overrides ${uvOverrides} --from "postgres-mcp==0.3.0" --with "mcp<2" \
           postgres-mcp --access-mode=restricted "$@"
       '';
     };

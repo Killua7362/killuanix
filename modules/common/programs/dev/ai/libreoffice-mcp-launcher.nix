@@ -18,8 +18,8 @@
   # framework returns its built-in `ServiceHandler` stub for
   # `service:org.mcp.libreoffice.MCPExtension*` URLs instead of the extension's
   # `MCPProtocolHandler`, so menu/toolbar clicks never reach the dispatch
-  # method. Even with our autostart patch (which auto-fires `_start_server`
-  # at module-import time, see patches/mcp-libre-extension-autostart.patch),
+  # method. Even with the module-load autostart (upstream since 3b8e3b6;
+  # formerly our patches/mcp-libre-extension-autostart.patch),
   # LO doesn't import the extension's python module at startup — it waits
   # until something queries the impl by name.
   #

@@ -64,12 +64,13 @@
       icon = "si:portainer";
       allowInsecure = true;
     }
-    {
-      name = "Cronicle";
-      unit = "cronicle.service";
-      url = "http://localhost:3012";
-      icon = "si:clockify";
-    }
+    # Cronicle disabled (modules/containers/default.nix)
+    # {
+    #   name = "Cronicle";
+    #   unit = "cronicle.service";
+    #   url = "http://localhost:3012";
+    #   icon = "si:clockify";
+    # }
     {
       name = "LiteLLM";
       unit = "litellm.service";

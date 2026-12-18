@@ -102,10 +102,10 @@ services exist and the rest of the runbook applies.
 - [ ] Karakeep first-user signup + API token <!-- id:20-karakeep -->
   - Starts the karakeep + meilisearch containers (autoStart=false), waits for the UI, walks through first-user signup (first account = admin), and prompts for API-token generation for the browser extension.
 
-- [ ] Cronicle: change default admin password <!-- id:21-cronicle -->
+- [ ] ~~Cronicle: change default admin password~~ — disabled 2026-12-19 (step renamed `21-cronicle.sh.disabled`) <!-- id:21-cronicle -->
   - Default `admin/admin` — change before exposing anywhere.
 
-- [ ] Matrix stack: start, register account, authenticate bridges <!-- id:25-matrix -->
+- [ ] ~~Matrix stack: start, register account, authenticate bridges~~ — disabled 2026-12-19 (step renamed `25-matrix.sh.disabled`) <!-- id:25-matrix -->
   - Verifies all 21 matrix sops keys exist, starts synapse + element-web + 4 mautrix bridges (autoStart=false), waits for synapse readiness, prints copy-pasteable register-user command, walks through per-bridge authentication + optional double-puppeting + optional tailscale serve. Idempotent — re-run anytime.
 
 - [ ] Thunderbird account wizard <!-- id:40-thunderbird -->

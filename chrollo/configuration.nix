@@ -68,8 +68,7 @@ in {
   # `system.boot.loader.kernelFile` default) and `kernel.buildDTBs`
   # (device-tree.nix) — so after the nixpkgs bump it failed to even evaluate.
   # Tracking the main nixpkgs kernel fixes both and the pin had no remaining
-  # purpose. The `nixpkgs-kernel` input is now unused (sublime4 moved to a
-  # 4215 build off main nixpkgs) and can be dropped from flake.nix.
+  # purpose; the `nixpkgs-kernel` input has since been dropped from flake.nix.
   boot.kernelPackages = pkgs.linuxPackages;
 
   services.tailscale = {
@@ -357,8 +356,8 @@ in {
         "https://nix-community.cachix.org"
         "https://chaotic-nyx.cachix.org"
         "https://yazi.cachix.org"
-        "https://attic.xuyh0120.win/lantian"
-        "https://cache.garnix.io"
+        "https://cache.lantian.pub/lantian"
+        "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
@@ -367,8 +366,8 @@ in {
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
         "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
-        "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
-        "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g="
+        "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+        "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
       ];
       # Download/substitution parallelism. Large closures spend most of their
       # wall-clock fetching many small paths, not building — the defaults

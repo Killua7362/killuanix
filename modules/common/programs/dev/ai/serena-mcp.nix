@@ -23,6 +23,8 @@
     runtimeInputs = [pkgs.uv];
     text = ''
       export UV_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/mcp-uvx/uv-cache"
+      export UV_PYTHON=${pkgs.python3.interpreter}
+      export UV_PYTHON_DOWNLOADS=never
       mkdir -p "$UV_CACHE_DIR"
       # JDK 21 for the jdtls Serena launches (login shell pins Java 8 = ATG
       # target, which cannot run jdtls). project.yml java_home wins if set.

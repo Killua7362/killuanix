@@ -69,8 +69,7 @@
   # ── Networking ──
   networking.hostName = "killua";
   networking.networkmanager.enable = true;
-  # Re-enabled for boeingvpn. Heads up: webkitgtk can't substitute from cache here
-  # because the pipewire-pin overlay changes its closure, so it builds locally.
+  # Re-enabled for boeingvpn.
   networking.networkmanager.plugins = [pkgs.networkmanager-openconnect];
   # Don't probe for internet + don't switch away from an active wifi net when a
   # "better"/connected-to-internet one appears. Once connected, stay connected —
@@ -347,8 +346,8 @@
         "https://nix-community.cachix.org"
         "https://chaotic-nyx.cachix.org"
         "https://yazi.cachix.org"
-        "https://attic.xuyh0120.win/lantian"
-        "https://cache.garnix.io"
+        "https://cache.lantian.pub/lantian"
+        "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
@@ -357,8 +356,8 @@
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
         "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
-        "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
-        "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g="
+        "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+        "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
       ];
       # Download/substitution parallelism. Large closures spend most of their
       # wall-clock fetching many small paths, not building — the defaults

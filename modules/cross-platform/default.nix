@@ -22,6 +22,14 @@ in {
     xdg.enable = true;
     xdg.mime.enable = true;
 
+    # Skip HM's bundled manual (man page / HTML / options.json). Building it
+    # evaluates every option and emits "Using 'builtins.derivation' to create
+    # a derivation named 'options.json' ... without a proper context" on each
+    # switch. `man home-configuration.nix` goes away; options are on the web.
+    manual.manpages.enable = false;
+    manual.html.enable = false;
+    manual.json.enable = false;
+
     # Platform-specific configurations
     nixpkgs.config.allowUnfree = true;
 
