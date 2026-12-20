@@ -25,7 +25,7 @@
   # sqldeveloper disabled 2026-12-19 (local repackage build); re-enable here + in home.packages.
   # sqldeveloper = pkgs.callPackage ../../../../../packages/sqldeveloper/package.nix {};
 in {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # Runtime deps for the DotFiles/scripts/boeing bastion scripts.
     home.packages = [
       azCli
@@ -34,7 +34,7 @@ in {
       pkgs.jq # bastion logs: ARM / Log Analytics JSON
       pkgs.curl # bastion logs --stream: Container Apps logstream endpoint
       # sqldeveloper
-      pkgs.jetbrains.datagrip
+      pkgs.datagrip
       pkgs.sqlcl
       pkgs.azure-storage-azcopy
     ];

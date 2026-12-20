@@ -7,7 +7,7 @@
   p = config.theme.palette;
 in {
   programs.ghostty = {
-    enable = lib.mkDefault pkgs.stdenv.isLinux;
+    enable = lib.mkDefault pkgs.stdenv.hostPlatform.isLinux;
     settings = {
       font-family = "JetBrainsMono Nerd Font";
       font-size = 12;

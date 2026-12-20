@@ -113,5 +113,5 @@
     };
   };
 in {
-  config = lib.mkIf pkgs.stdenv.isLinux (lib.mkMerge (lib.concatMap (env: map (mkDb env) pgDatabases) pgEnvs));
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (lib.mkMerge (lib.concatMap (env: map (mkDb env) pgDatabases) pgEnvs));
 }

@@ -8,7 +8,7 @@
   p = config.theme.palette;
 in {
   programs.kitty = {
-    enable = lib.mkDefault (pkgs.stdenv.isLinux);
+    enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux);
     settings = {
       window_padding_width = 12;
       background_opacity = "1.00";

@@ -8,7 +8,7 @@
   ...
 }: let
   kodiPlatform =
-    if pkgs.stdenv.isLinux
+    if pkgs.stdenv.hostPlatform.isLinux
     then pkgs.kodi-wayland
     else pkgs.kodi;
 
@@ -212,7 +212,7 @@ in {
     ./widgets.nix
   ];
 
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     programs.kodi = {
       enable = true;
       package = kodiWrapped;

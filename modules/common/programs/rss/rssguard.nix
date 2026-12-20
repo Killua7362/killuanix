@@ -20,7 +20,7 @@
   config,
   ...
 }:
-lib.mkIf pkgs.stdenv.isLinux {
+lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   home.packages = [pkgs.rssguard];
 
   # Path uses RSSGuard's actual AppName ("RSS Guard 4" with spaces) — that's

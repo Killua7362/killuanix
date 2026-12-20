@@ -26,19 +26,16 @@
     selectedGpuIndex = 0;
     enabledGpuPciIds = [];
 
-    # ---- Pinned device rules (DMS remembers per-device tweaks) ----
-    brightnessDevicePins = {};
-    wifiNetworkPins = {};
-    bluetoothDevicePins = {};
-    audioInputDevicePins = {};
-    audioOutputDevicePins = {};
+    # Pinned device rules (*DevicePins / wifiNetworkPins) moved to DMS's
+    # session.json (machine state) — set via `session` in default.nix if needed.
 
     # ---- Plugins ----
     builtInPluginSettings = {};
     launcherPluginVisibility = {};
     launcherPluginOrder = [];
 
-    # ---- Settings schema version (DMS migrates older formats forward) ----
-    configVersion = 5;
+    # No `configVersion`: DMS treats an unversioned (nix-generated) file as
+    # authored in the current schema and skips migration. This config targets
+    # schema 52 (dms 2.2). Re-port when a DMS bump changes the schema.
   };
 }

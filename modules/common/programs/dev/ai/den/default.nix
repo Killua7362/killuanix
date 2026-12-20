@@ -170,7 +170,7 @@ in {
     };
   };
 
-  config = lib.mkIf (cfg.enable && pkgs.stdenv.isLinux) (let
+  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) (let
     overlayDir = "${config.home.homeDirectory}/.local/share/den/overlay";
 
     # All host-scoped hooks/files across all projects, flattened.

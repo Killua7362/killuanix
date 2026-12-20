@@ -5,7 +5,7 @@
   pkgs,
   ...
 }: {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     home.file.".kodi/userdata/addon_data/script.skinvariables/nodes/skin.arctic.fuse.3/skinvariables-shortcut-homewidgets.json".text = builtins.toJSON [
       {
         label = "Trending Movies";

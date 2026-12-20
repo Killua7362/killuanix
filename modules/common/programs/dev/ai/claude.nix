@@ -383,7 +383,7 @@
       fi
 
       ${
-        if pkgs.stdenv.isLinux && maskSecretDirs
+        if pkgs.stdenv.hostPlatform.isLinux && maskSecretDirs
         then ''
           # ── Option B: mask the secret dirs via a mount namespace ────────
           # Every `claude` on this host (bare, ccmanager, or a launcher)
@@ -413,7 +413,7 @@
             config.local.claudeExtraEnv)}
           ${pkgs.bubblewrap}/bin/bwrap "''${_mask_args[@]}" -- "$claude_bin" "$@"
         ''
-        else if pkgs.stdenv.isLinux
+        else if pkgs.stdenv.hostPlatform.isLinux
         then ''
           # Sandbox disabled (maskSecretDirs = false): no mount namespace, the
           # secret dirs are visible. Still apply the claude-only PATH/env
@@ -585,8 +585,9 @@ in {
           refreshInterval = 10;
         };
 
-        # (Stop hook for the per-session caveman savings badge has been
-        # relocated to `local.extraHooks.Stop` below, so that claudio +
+        # (Stop hook for the per-session caveman savings badge — now
+        # commented out, badge removed — lives at `local.extraHooks.Stop`
+        # below, so that claudio +
         # cc-hooks-ts can co-contribute hook entries for the same events
         # without clobbering one another.)
 
@@ -681,71 +682,75 @@ in {
     # resolves from PATH (provided by nodejs_latest in ruflo-cli.nix /
     # claude-flow-cli.nix). Savings ratio: caveman `full`-mode benchmark
     # (~65% mean per-task token reduction; only mode with benchmark data).
-    local.extraHooks.Stop = [
-      {
-        hooks = [
-          {
-            type = "command";
-            command = ''
-              node -e '
-              const fs = require("fs");
-              const path = require("path");
-              const os = require("os");
-              const COMPRESSION = { full: 0.65 };
-
-              let input = "";
-              process.stdin.on("data", d => input += d);
-              process.stdin.on("end", () => {
-                let payload = {};
-                try { payload = JSON.parse(input); } catch {}
-                const transcript = payload.transcript_path;
-                const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
-                const suffixPath = path.join(claudeDir, ".caveman-statusline-suffix");
-
-                let mode = null;
-                try {
-                  mode = fs.readFileSync(path.join(claudeDir, ".caveman-active"), "utf8")
-                    .trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-                } catch {}
-                const ratio = COMPRESSION[mode];
-
-                function safeWrite(s) {
-                  try {
-                    try { if (fs.lstatSync(suffixPath).isSymbolicLink()) return; } catch (e) { if (e.code !== "ENOENT") return; }
-                    fs.writeFileSync(suffixPath, s, { mode: 0o600 });
-                  } catch {}
-                }
-
-                if (!ratio || !transcript || !fs.existsSync(transcript)) {
-                  safeWrite("");
-                  return;
-                }
-
-                let outTokens = 0;
-                try {
-                  for (const line of fs.readFileSync(transcript, "utf8").split("\n")) {
-                    if (!line.trim()) continue;
-                    try {
-                      const e = JSON.parse(line);
-                      if (e.type !== "assistant" || !e.message || !e.message.usage) continue;
-                      outTokens += e.message.usage.output_tokens || 0;
-                    } catch {}
-                  }
-                } catch {}
-
-                const saved = Math.round(outTokens / (1 - ratio)) - outTokens;
-                const humanize = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M"
-                                  : n >= 1e3 ? (n / 1e3).toFixed(1) + "k"
-                                  : String(n);
-                safeWrite(saved > 0 ? "⛏ " + humanize(saved) : "");
-              });
-              ' 2>/dev/null || true
-            '';
-            timeout = 5;
-          }
-        ];
-      }
-    ];
+    # DISABLED (2026-12-19): caveman badge dropped from the statusline, so this
+    # Stop hook (sole writer of `.caveman-statusline-suffix`) is commented out.
+    # Re-enable by uncommenting the block below + restoring the badge segment in
+    # claude-statusline/scripts/statusline.sh.
+    #    local.extraHooks.Stop = [
+    #      {
+    #        hooks = [
+    #          {
+    #            type = "command";
+    #            command = ''
+    #              node -e '
+    #              const fs = require("fs");
+    #              const path = require("path");
+    #              const os = require("os");
+    #              const COMPRESSION = { full: 0.65 };
+    #
+    #              let input = "";
+    #              process.stdin.on("data", d => input += d);
+    #              process.stdin.on("end", () => {
+    #                let payload = {};
+    #                try { payload = JSON.parse(input); } catch {}
+    #                const transcript = payload.transcript_path;
+    #                const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+    #                const suffixPath = path.join(claudeDir, ".caveman-statusline-suffix");
+    #
+    #                let mode = null;
+    #                try {
+    #                  mode = fs.readFileSync(path.join(claudeDir, ".caveman-active"), "utf8")
+    #                    .trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    #                } catch {}
+    #                const ratio = COMPRESSION[mode];
+    #
+    #                function safeWrite(s) {
+    #                  try {
+    #                    try { if (fs.lstatSync(suffixPath).isSymbolicLink()) return; } catch (e) { if (e.code !== "ENOENT") return; }
+    #                    fs.writeFileSync(suffixPath, s, { mode: 0o600 });
+    #                  } catch {}
+    #                }
+    #
+    #                if (!ratio || !transcript || !fs.existsSync(transcript)) {
+    #                  safeWrite("");
+    #                  return;
+    #                }
+    #
+    #                let outTokens = 0;
+    #                try {
+    #                  for (const line of fs.readFileSync(transcript, "utf8").split("\n")) {
+    #                    if (!line.trim()) continue;
+    #                    try {
+    #                      const e = JSON.parse(line);
+    #                      if (e.type !== "assistant" || !e.message || !e.message.usage) continue;
+    #                      outTokens += e.message.usage.output_tokens || 0;
+    #                    } catch {}
+    #                  }
+    #                } catch {}
+    #
+    #                const saved = Math.round(outTokens / (1 - ratio)) - outTokens;
+    #                const humanize = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M"
+    #                                  : n >= 1e3 ? (n / 1e3).toFixed(1) + "k"
+    #                                  : String(n);
+    #                safeWrite(saved > 0 ? "⛏ " + humanize(saved) : "");
+    #              });
+    #              ' 2>/dev/null || true
+    #            '';
+    #            timeout = 5;
+    #          }
+    #        ];
+    #      }
+    #    ];
 
     # Full MCP registry catalog (including `optional = true` entries excluded
     # from the global wiring above). Read by `claude-kit project sync` to

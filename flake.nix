@@ -72,13 +72,15 @@
       # Mismatched system dependencies will lead to crashes and other issues.
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # No `inputs.nixpkgs.follows`: DMS's CI pushes `packages.<sys>.dms-shell`
-    # (built against the dms flake's OWN locked nixpkgs) to
-    # nix-cache.duxlabs.dev. dms/default.nix pins `programs.dank-material-shell
-    # .package` to that output, so following our nixpkgs would change its hash
-    # and force a local Go + dux-qt-runtime (C++/Qt) build on every bump.
+    # MUST follow our nixpkgs. Without it dms-shell + dux-qt-runtime link the
+    # dms flake's own Qt (e.g. 6.12.0) while QT_QPA_PLATFORMTHEME_QT6=qt6ct
+    # pulls in qt6ct/Kvantum built on OUR Qt (e.g. 6.12.1). Two qtbase copies
+    # in one process → QProxyStyle::standardPalette infinite recursion →
+    # SIGSEGV crash loop, no bar (2026-12-19). Cost: no nix-cache.duxlabs.dev
+    # hit — dms-shell + dux-qt-runtime build locally on each bump.
     dms = {
       url = "github:AvengeMedia/DankMaterialShell/stable";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Community + first-party DMS plugins/themes. Daily-updated package set;
     # its homeModule registers every plugin disabled-by-default, flip

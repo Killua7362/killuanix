@@ -67,7 +67,7 @@
 in {
   home.packages =
     [pkgs.mermaid-cli]
-    ++ lib.optionals pkgs.stdenv.isLinux [
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       mermaidLiveLauncher
       mermaidLiveDesktop
     ];

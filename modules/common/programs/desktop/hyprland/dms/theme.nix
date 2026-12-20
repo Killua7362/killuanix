@@ -11,12 +11,10 @@
 
     # ---- Colors / transparency / shape ----
     popupTransparency = 1;
-    dockTransparency = 1;
     widgetBackgroundColor = "sch";
     widgetColorMode = "default";
     controlCenterTileColorMode = "primary";
     buttonColorMode = "primary";
-    cornerRadius = 12;
 
     # ---- Per-compositor layout overrides (-1 = use compositor default) ----
     niriLayoutGapsOverride = -1;
@@ -29,14 +27,13 @@
     mangoLayoutRadiusOverride = -1;
     mangoLayoutBorderSize = -1;
 
+    # ---- Shape / borders ----
+    radiusStrength = 38; # global corner rounding (v23+, replaced cornerRadius = 12)
+    blurBorderEnabled = false;
+    blurBorderSeeded = false;
+
     # ---- Animations ----
-    animationSpeed = 1;
-    customAnimationDuration = 500;
-    syncComponentAnimationSpeeds = true;
-    popoutAnimationSpeed = 1;
-    popoutCustomAnimationDuration = 150;
-    modalAnimationSpeed = 1;
-    modalCustomAnimationDuration = 150;
+    motionDuration = 0; # 0 = default speed (replaced animationSpeed / *AnimationSpeed keys)
     enableRippleEffects = true;
     modalDarkenBackground = true;
 

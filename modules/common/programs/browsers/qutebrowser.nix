@@ -8,7 +8,7 @@
   p = config.theme.palette;
 in {
   programs.qutebrowser = {
-    enable = lib.mkDefault (pkgs.stdenv.isLinux);
+    enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux);
     loadAutoconfig = false;
     enableDefaultBindings = true;
 

@@ -5,12 +5,8 @@
     greeterRememberLastUser = true;
     greeterEnableFprint = false;
     greeterEnableU2f = false;
-    greeterWallpaperPath = "";
     greeterUse24HourClock = true;
     greeterShowSeconds = false;
     greeterPadHours12Hour = false;
-    greeterLockDateFormat = "";
-    greeterFontFamily = "";
-    greeterWallpaperFillMode = "";
   };
 }

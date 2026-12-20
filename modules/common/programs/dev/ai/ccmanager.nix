@@ -30,7 +30,8 @@
   # the mount root).
   ccmanagerProjects = {
     killuanix = "${config.home.homeDirectory}/killuanix";
-    boeing = "${config.home.homeDirectory}/Documents/Boeing/azure/backend";
+    # boeing source dir (~/Documents/Boeing/azure/backend) no longer exists → bindfs unit crash-looped. Disabled.
+    # boeing = "${config.home.homeDirectory}/Documents/Boeing/azure/backend";
   };
 
   mountRoot = "${config.home.homeDirectory}/ccmanager-projects";
@@ -137,7 +138,7 @@ in {
       preCreationDedupe
       postCreationCopyStaged
     ]
-    ++ lib.optional pkgs.stdenv.isLinux pkgs.bindfs;
+    ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.bindfs;
 
   home.sessionVariables.CCMANAGER_MULTI_PROJECT_ROOT = mountRoot;
 
@@ -155,7 +156,7 @@ in {
           mkdir -p "$root/${name}"''
       )
       ccmanagerProjects)}
-    ${lib.optionalString (!pkgs.stdenv.isLinux) (
+    ${lib.optionalString (!pkgs.stdenv.hostPlatform.isLinux) (
       # On non-Linux (macOS) fall back to symlinks — bindfs services
       # aren't wired there. Kept so ccmanagerProjects still resolves.
       lib.concatStringsSep "\n" (lib.mapAttrsToList (
@@ -171,7 +172,7 @@ in {
   # `bindfs -f` means SIGTERM triggers a clean unmount on stop, and
   # the stale-mount ExecStartPre (prefixed `-`) covers the case where a
   # previous run exited without unmounting.
-  systemd.user.services = lib.optionalAttrs pkgs.stdenv.isLinux (
+  systemd.user.services = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
     lib.mapAttrs' (
       name: path:
         lib.nameValuePair "ccmanager-bindfs-${name}" {

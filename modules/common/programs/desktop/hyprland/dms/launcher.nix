@@ -1,13 +1,7 @@
 {
   programs.dank-material-shell.settings = {
-    # ---- Launcher button logo (top-bar / dock) ----
-    launcherLogoMode = "apps"; # apps | distro | custom
-    launcherLogoCustomPath = "";
-    launcherLogoColorOverride = "";
-    launcherLogoColorInvertOnMode = false;
-    launcherLogoBrightness = 0.5;
-    launcherLogoContrast = 1;
-    launcherLogoSizeOffset = 0;
+    # Launcher button logo: options of the launcherButton entry in bar.nix
+    # barConfigs (v52). Usage histories live in DMS cache.json, not here.
 
     # ---- DankLauncher v2 ----
     dankLauncherV2Size = "compact"; # compact | normal | large
@@ -18,23 +12,17 @@
     dankLauncherV2UnloadOnClose = false;
 
     # ---- View modes for launcher / spotlight / pickers ----
-    appLauncherViewMode = "list"; # list | grid
-    spotlightModalViewMode = "list";
     browserPickerViewMode = "grid";
     appPickerViewMode = "grid";
     sortAppsAlphabetically = false;
     appLauncherGridColumns = 4;
-    spotlightCloseNiriOverview = true;
 
     # ---- Per-section view-mode overrides (keyed by section id) ----
     spotlightSectionViewModes = {};
     appDrawerSectionViewModes = {};
 
-    # ---- Launcher usage history (auto-populated at runtime) ----
-    browserUsageHistory = {};
-    filePickerUsageHistory = {};
-
-    # ---- Niri overview overlay ----
+    # ---- Overview ----
+    closeOverviewOnWindowFocus = true; # any overview-capable compositor (was spotlightCloseNiriOverview)
     niriOverviewOverlayEnabled = true;
     # overviewRows = 2;
     # overviewColumns = 5;

@@ -352,6 +352,32 @@
             open-code "''$@"
         }
 
+        # Bare `zellij` attaches instead of spawning a fresh random-named session:
+        # 1 running session -> attach; several -> fzf pick; none -> hint, no create.
+        # Creating stays explicit: `zellij -s <name>` / `zellij attach -c <name>`.
+        # Any args, or already inside zellij, -> passthrough. EXITED (resurrectable)
+        # sessions don't count as existing.
+        zellij() {
+          if (( $# )) || [[ -n "$ZELLIJ" ]]; then
+            command zellij "$@"; return
+          fi
+          local -a running
+          running=( ''${(f)"$(command zellij list-sessions --no-formatting 2>/dev/null \
+            | grep -v 'EXITED' | cut -d' ' -f1)"} )
+          case ''${#running} in
+            0)
+              print -u2 "zellij: no running session (not creating one)."
+              print -u2 "  create:    zellij -s <name>   (or: zellij attach -c <name>)"
+              print -u2 "  resurrect: zellij attach <exited-name>   (list: zellij ls)"
+              return 1 ;;
+            1) command zellij attach "''${running[1]}" ;;
+            *)
+              local pick
+              pick=$(print -l -- "''${running[@]}" | fzf --height=40% --reverse --prompt='zellij attach> ') \
+                && command zellij attach "$pick" ;;
+          esac
+        }
+
         # Boot three zellij sessions in parallel, attach to killuanix.
         # bdsi + mod spawn detached via `script` (zellij needs a tty).
         zboot() {

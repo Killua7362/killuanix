@@ -1,19 +1,95 @@
-{hostName ? null, ...}: {
+{
+  hostName ? null,
+  ...
+}: {
   programs.dank-material-shell.settings = {
     # ---- Lock screen layout / widgets ----
     lockScreenShowPowerActions = true;
-    lockScreenShowSystemIcons = true;
-    lockScreenShowTime = true;
-    lockScreenShowDate = true;
     lockScreenShowProfileImage = true;
-    lockScreenShowPasswordField = true;
-    lockScreenShowMediaPlayer = true;
     lockScreenPowerOffMonitorsOnLock = false;
     lockScreenActiveMonitor = "all"; # "all" | monitor name
     lockScreenInactiveColor = "#000000";
-    lockScreenNotificationMode = 0;
+    # Lock-screen widgets (v52: replaced lockScreenShow{Time,Date,PasswordField,
+    # SystemIcons,MediaPlayer} / lockScreenNotificationMode). Per-widget config inside.
+    lockScreenWidgetInstances = [
+      {
+        id = "lock_clock";
+        widgetType = "desktopClock";
+        enabled = true;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          style = "expressive";
+          transparency = 0;
+          weight = 0;
+          twoTone = true;
+          showDate = false;
+          showDigitalSeconds = false;
+          showAnalogNumbers = false;
+          showAnalogSeconds = true;
+          autoPosition = true;
+          colorMode = "default";
+          customColor = "#ffffff";
+        };
+      }
+      {
+        id = "lock_date";
+        widgetType = "lockDate";
+        enabled = true;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          format = "short";
+          colorMode = "default";
+          customColor = "#ffffff";
+        };
+      }
+      {
+        id = "lock_auth";
+        widgetType = "lockAuth";
+        enabled = true;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          style = "expressive";
+          profileVisibility = "always";
+          passwordVisibility = "always";
+        };
+      }
+      {
+        id = "lock_notifications";
+        widgetType = "lockNotifications";
+        enabled = false;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          mode = 2;
+        };
+      }
+      {
+        id = "lock_status";
+        widgetType = "lockStatus";
+        enabled = true;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          showMediaPlayer = true;
+          showWeather = true;
+          background = false;
+        };
+      }
+      {
+        id = "lock_power";
+        widgetType = "lockPower";
+        enabled = true;
+        config = {
+          displayPreferences = ["all"];
+          syncPositionAcrossScreens = true;
+          shape = "round";
+        };
+      }
+    ];
     lockAtStartup = false;
-    hideBrightnessSlider = false;
 
     # ---- Auth methods on lock screen ----
     enableFprint = false;
@@ -79,7 +155,6 @@
     customPowerActionPowerOff = "";
 
     # ---- System updater widget ----
-    updaterHideWidget = false;
     updaterUseCustomCommand = false;
     updaterCustomCommand = "";
     updaterTerminalAdditionalParams = "";

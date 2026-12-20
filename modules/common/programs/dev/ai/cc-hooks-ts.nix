@@ -25,8 +25,9 @@
 #     idiom — no nix hash to maintain). The wrapper then symlinks node_modules
 #     into the hooks dir so bun resolves the import from each file's real path.
 #   • The dispatcher registers through the shared `local.extraHooks` side-channel
-#     in claude.nix — concats (not clobbers) with rtk's PreToolUse(Bash) entry
-#     and the caveman Stop hook. `listOf` element type makes same-event
+#     in claude.nix — concats (not clobbers) with other contributors (rtk's
+#     PreToolUse(Bash) and the caveman Stop hook — both currently disabled).
+#     `listOf` element type makes same-event
 #     contributions from different files merge.
 #   • bun stays on home.packages (hook spawn runtime). alejandra (fmt.ts) and
 #     libnotify/notify-send (notify.ts, Linux only) are added here so the hook
@@ -102,7 +103,7 @@
 in {
   home.packages =
     [pkgs.bun pkgs.alejandra]
-    ++ lib.optionals pkgs.stdenv.isLinux [pkgs.libnotify];
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [pkgs.libnotify];
 
   # Live-editable TS handlers. Whole dir symlinked so new files show up without
   # re-evaluating the module.
@@ -110,6 +111,7 @@ in {
     config.lib.file.mkOutOfStoreSymlink hooksSrc;
 
   # One dispatcher entry per event. Concats (not clobbers) with rtk's
-  # PreToolUse(Bash) entry and the caveman Stop hook via the shared side-channel.
+  # PreToolUse(Bash) entry and the caveman Stop hook (both disabled) via the
+  # shared side-channel.
   local.extraHooks = lib.genAttrs dynamicEvents (_: [{hooks = [dispatchCmd];}]);
 }

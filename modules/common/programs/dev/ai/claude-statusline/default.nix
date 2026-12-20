@@ -1,21 +1,19 @@
 # `claude-statusline` — Claude Code status line (replaces claude-powerline).
 #
 # A plain bash script fed by the JSON Claude Code pipes on stdin after every
-# assistant message. Layout follows
-# https://rdiachenko.com/til/claude-code/custom-statusline/ (two rows, Nerd
-# Font icons, OSC 8 clickable dir, 5s-cached git), extended to carry every
-# segment the previous claude-powerline bar showed:
+# assistant message. Compact, width-adaptive layout (one row when it fits):
 #
-#   line 1:  ✦ model │ ◆ effort │ 󰉋 dir │ 󰘬 branch +staged ~modified ?untracked ↑↓
-#   line 2:  ███░░░░░░░ NN% │ 󰥔 5h: NN% Xh Ym │ 7d: NN% │ ⧗ dur │ +N -N │ [CAVEMAN] ⛏ Nk
+#   ✦ model ▲effort · 󰉋 dir · 󰘬 branch +S~M?U↑A↓B · ▰▰▱▱▱ NN% · 󰥔 5h NN% XhYm · 7d NN% · ⧗dur · +N -N
 #
-# vs claude-powerline: same model / effort / context % / git (tree + upstream)
-# / directory / metrics (duration + lines ±) / 5h usage block / caveman badge,
-# plus the post's 7d rate limit and context bar. Dropped: the powerline `▶`
-# arrow caps and filled colour blocks (this is the post's "minimal" look —
-# colour on glyphs, `│` separators), and the post's USD cost segment
-# (meaningless on a flat-rate plan — same reasoning as the `caveman stats`
-# wrapper, which also hides cost).
+# Terminal width is read from the claude TUI's pts (ancestor fd walk via
+# /proc — the statusline process has no tty of its own; `SL_COLS` overrides).
+# Too wide → dir abbreviated fish-style (OSC 8 link keeps the full path) →
+# split into two rows (identity | usage). Width unknown → two rows.
+#
+# Carries every segment the old claude-powerline bar had (model / effort /
+# context % / git tree + upstream / directory / duration + lines ± / 5h block)
+# plus 7d limit and context bar. Caveman badge dropped 2026-12-19 (its Stop
+# hook in claude.nix is commented out). No USD cost segment (flat-rate plan).
 #
 # Why not claude-powerline any more: it needed a first-run `bun install` +
 # `bun build --compile` (~5-10 s) and a cached ~100 MB binary per version.
@@ -71,7 +69,7 @@
 
   claudeStatusline = pkgs.writeShellApplication {
     name = "claude-statusline";
-    runtimeInputs = with pkgs; [bash jq git coreutils gnugrep];
+    runtimeInputs = with pkgs; [bash jq git coreutils gnugrep gnused];
     text = ''
       export SL_C_MODEL="${c.model}"
       export SL_C_EFFORT_LOW="${c.effortLow}"

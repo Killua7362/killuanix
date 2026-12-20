@@ -88,6 +88,6 @@ Status pill colors:
 
 ## Integration
 
-- HM side: imported from `modules/common/programs.nix` → propagates to every Home Manager configuration in this flake (chrollo, killua, archnix, macnix). Self-gates via `lib.optionals pkgs.stdenv.isLinux` and `lib.mkIf pkgs.stdenv.isLinux`, so the Darwin build skips the systemd unit naturally.
+- HM side: imported from `modules/common/programs.nix` → propagates to every Home Manager configuration in this flake (chrollo, killua, archnix, macnix). Self-gates via `lib.optionals pkgs.stdenv.hostPlatform.isLinux` and `lib.mkIf pkgs.stdenv.hostPlatform.isLinux`, so the Darwin build skips the systemd unit naturally.
 - NixOS side: `nixos.nix` is imported directly from `chrollo/configuration.nix` and `killua/configuration.nix`. Hosts that don't need the bookmark simply skip the import.
 - archnix has no NixOS layer; if the bookmark is wanted there, drop the same JSON into `/etc/opt/chrome/policies/managed/` via aconfmgr or a system-manager module.

@@ -6,7 +6,7 @@
   ...
 }: {
   programs.zathura = {
-    enable = lib.mkDefault pkgs.stdenv.isLinux;
+    enable = lib.mkDefault pkgs.stdenv.hostPlatform.isLinux;
     options = {
       selection-clipboard = "clipboard";
       smooth-scroll = true;

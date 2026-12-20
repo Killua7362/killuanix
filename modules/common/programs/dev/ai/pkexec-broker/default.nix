@@ -48,7 +48,7 @@
     patchShebangs $out/bin/pkexec
   '';
 in {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     systemd.user.services.pkexec-broker = {
       Unit = {
         Description = "pkexec broker for Claude Code (runs pkexec outside Claude's bwrap namespace)";

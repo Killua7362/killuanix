@@ -4,7 +4,7 @@
   lib,
   ...
 }: {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # Nemo file manager with extensions
     home.packages = with pkgs; [
       (nemo-with-extensions.override {

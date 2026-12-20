@@ -93,7 +93,7 @@ The flake auto-bootstraps most services, but a few one-shot manual steps remain 
   - `programs.nix` — imports all per-program HM modules (kitty, git, hyprland, neovim, firefox, etc.)
   - `mcp-servers.nix` — declarative MCP server catalog (shared by Claude / OpenCode configs via `mcp-servers-nix`)
   - `sops.nix` / `sops-system.nix` — sops-nix secret declarations (HM and NixOS-system scopes)
-- **`modules/cross-platform/default.nix`** — the main Home Manager entrypoint imported by every platform; assembles packages, sops, programs, theming, and platform-conditional logic (`stdenv.isLinux` / `isDarwin`)
+- **`modules/cross-platform/default.nix`** — the main Home Manager entrypoint imported by every platform; assembles packages, sops, programs, theming, and platform-conditional logic (`stdenv.hostPlatform.isLinux` / `isDarwin`)
 - **`modules/common/programs/`** — individual program configs organized by category, each with its own `CLAUDE.md`:
   - [`audio/CLAUDE.md`](modules/common/programs/audio/CLAUDE.md) — PipeWire/WirePlumber tuning, Bluetooth audio, Spotify (spicetify-nix)
   - [`boeingvpn-ui/CLAUDE.md`](modules/common/programs/boeingvpn-ui/CLAUDE.md) — Browser-driven Boeing VPN: tiny Python daemon on 127.0.0.1:7777 fronting openconnect+ocproxy, fake-Windows page with draggable window. NixOS half drops a Chrome `ManagedBookmarks` policy on chrollo+killua.
@@ -134,7 +134,7 @@ The flake auto-bootstraps most services, but a few one-shot manual steps remain 
 
 Determinate Nixd's **automatic GC is disabled** on both hosts via `environment.etc."determinate/config.json"` (`garbageCollector.strategy = "disabled"`) in each host's `configuration.nix` — the upstream NixOS module exposes no option for it (nix-darwin only). Its 1 GB background passes held the GC lock and stalled `nix_switch` builds for 10+ min. GC is now manual (`nix store gc` / `nh clean`).
 
-Because both are on automatically, `nix.settings.experimental-features` stays at `"nix-command flakes"` and `nix_switch` only injects `eval-cache = true` via `NIX_CONFIG` (defensive — already default since Nix 2.4). The script's runtime detection (`nix --version` matching `*Determinate*` / `*Lix*`) is used solely to log which speedups are live.
+Because both are on automatically, `nix.settings.experimental-features` stays at `["nix-command" "flakes"]` (list — newer nixpkgs rejects the old string form) and `nix_switch` only injects `eval-cache = true` via `NIX_CONFIG` (defensive — already default since Nix 2.4). The script's runtime detection (`nix --version` matching `*Determinate*` / `*Lix*`) is used solely to log which speedups are live.
 
 `nh` (nix-helper) is wired into `commonPackages` and used by `nix_switch` for `nh os switch` / `nh home switch` — gives a colored closure diff before activation. Falls back to raw `nix build` / `nixos-rebuild` automatically when `nh` is absent (e.g. first run after a fresh install).
 

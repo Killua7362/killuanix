@@ -15,7 +15,7 @@ Home Manager configuration for terminal emulators (ghostty, kitty) + the **Zelli
 
 ## Ghostty
 
-- **Enabled** on Linux only (`lib.mkDefault pkgs.stdenv.isLinux`).
+- **Enabled** on Linux only (`lib.mkDefault pkgs.stdenv.hostPlatform.isLinux`).
 - **Font**: JetBrainsMono Nerd Font, size 12.
 - **Window**: No decoration, 12px padding on both axes, full opacity (`background-opacity = 1.0`).
 - **Cursor**: Bar style with blink (was block — bar reads thinner in tmux copy-mode, which uses the terminal's real cursor since tmux 3.6 has no per-copy-mode cursor option).
@@ -29,7 +29,7 @@ Home Manager configuration for terminal emulators (ghostty, kitty) + the **Zelli
 
 ## Kitty
 
-- **Enabled** on Linux only (`lib.mkDefault (pkgs.stdenv.isLinux)`).
+- **Enabled** on Linux only (`lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux)`).
 - **Font**: JetBrainsMono Nerd Font, size 12.
 - **Theme**: Custom dark color scheme defined inline via `extraConfig`. Background `#131313`, foreground `#e2e2e2`, blue accent `#89ceff`.
 - **Shell**: zsh (set in `extraConfig`).
@@ -41,7 +41,7 @@ Home Manager configuration for terminal emulators (ghostty, kitty) + the **Zelli
 
 Import commented in `default.nix`; file retained for revert. Below describes the config as-was. HM `programs.wezterm` with `extraConfig` — a raw Lua string written verbatim to `~/.config/wezterm/wezterm.lua`. Palette values are interpolated from `config.theme.palette` (static, same source as kitty/ghostty). **Colemak neio = left/down/up/right** throughout.
 
-- **Enabled** only on `chrollo` + `killua` (`pkgs.stdenv.isLinux && (hostName == "chrollo" || "killua")`). The `hostName` specialArg is passed only for those two NixOS hosts (flake.nix), so it is `null` on archnix/macnix and the module stays disabled there — archnix already symlinks `~/.config/wezterm` from DotFiles (would collide) and macnix uses the Homebrew wezterm.
+- **Enabled** only on `chrollo` + `killua` (`pkgs.stdenv.hostPlatform.isLinux && (hostName == "chrollo" || "killua")`). The `hostName` specialArg is passed only for those two NixOS hosts (flake.nix), so it is `null` on archnix/macnix and the module stays disabled there — archnix already symlinks `~/.config/wezterm` from DotFiles (would collide) and macnix uses the Homebrew wezterm.
 - **Appearance**: JetBrainsMono Nerd Font 12, no window decorations, 12px padding, scrollback 1,000,000. Colors + `tab_bar` colors from the palette. **Fancy tab bar** at top (`use_fancy_tab_bar = true`), always shown, no new-tab button, `window_frame` = bold Nerd Font 11 on `zellij_bg`. A `format-tab-title` handler renders each tab as `<index>:<title>` (title = tab title, else foreground process basename, else pane title, truncated), active tab bold; active/inactive backgrounds come from `colors.tab_bar`.
 - **Ctrl-Backspace**: sends `\x17` (`^W`) so zsh/readline does backward-kill-word — WezTerm otherwise emits bare `^H` (plain backspace). Mirrors the ghostty binding.
 - **Persistence**: `unix_domains = { { name = "unix" } }`. `Super+Return` runs `wezterm connect unix`, so panes/tabs/workspaces survive closing the GUI window (disconnect-only — nothing is restored across reboot, same as base tmux/zellij; no resurrect plugin).

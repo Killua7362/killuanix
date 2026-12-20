@@ -90,15 +90,15 @@
       })
       qbittorrent
       # rssguard installed by modules/common/programs/rss (config + package travel together)
-      hakuneko
+      # hakuneko  # marked insecure upstream (Electron 6, EOL 2020, many CVEs); re-enable via permittedInsecurePackages if wanted
       fontpreview
       arandr
       nwg-displays
-      nitrogen
+      # nitrogen  # removed from nixpkgs (depended on deprecated gtk2/gtkmm2)
       vscodium
       dmenu
       foot
-      gcr
+      gcr_3 # `gcr` alias removed upstream; old alias pointed at 3.x
       hyprpolkitagent
       networkmanagerapplet
       postman
@@ -120,7 +120,7 @@
       slurp
       wl-clipboard
       cliphist
-      libreoffice-qt6-fresh
+      libreoffice-qt # was libreoffice-qt6-fresh (deprecated after upstream versioning change)
       # Sublime Text 4 — plain nixpkgs attr (substituted from cache.nixos.org).
       # nixpkgs ships stable 4215 with the Python 3.14 plug-in host on
       # openssl_3_5 (no insecure deps); the former local common.nix build +

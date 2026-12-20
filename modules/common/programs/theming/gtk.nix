@@ -71,7 +71,7 @@
     @define-color scrollbar_outline_color ${p.outline};
   '';
 in {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     gtk = {
       gtk3.extraCss = gtkCss;
       gtk4.extraCss = gtkCss;

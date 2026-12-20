@@ -314,5 +314,5 @@ After the post-`new` `_do_pull` materializes the symlinks/hardlinks, `_devshell_
 
 ## Integration
 
-Imported by `../default.nix` as `./den` (resolves to this `default.nix`). Linux-only — the entire `config` block is gated on `pkgs.stdenv.isLinux`. See `../CLAUDE.md` → `## den` for the full feature surface (binding lifecycle, presets, hooks, patches CAS, generations, reflog, layered config, doctor invariants, prompt block).
+Imported by `../default.nix` as `./den` (resolves to this `default.nix`). Linux-only — the entire `config` block is gated on `pkgs.stdenv.hostPlatform.isLinux`. See `../CLAUDE.md` → `## den` for the full feature surface (binding lifecycle, presets, hooks, patches CAS, generations, reflog, layered config, doctor invariants, prompt block).
 

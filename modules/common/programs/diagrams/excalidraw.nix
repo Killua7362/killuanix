@@ -39,7 +39,7 @@
     terminal = false;
   };
 in {
-  home.packages = lib.optionals pkgs.stdenv.isLinux [
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
     excalidrawLauncher
     excalidrawDesktop
   ];

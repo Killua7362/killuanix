@@ -6,8 +6,6 @@
     notificationPopupPrivacyMode = false;
     notificationCompactMode = true;
     notificationPopupPosition = 0; # 0=Top, etc. (SettingsData.Position enum)
-    notificationAnimationSpeed = 1;
-    notificationCustomAnimationDuration = 400;
 
     # ---- Per-urgency timeouts (ms; 0 = no auto-dismiss) ----
     notificationTimeoutLow = 5000;

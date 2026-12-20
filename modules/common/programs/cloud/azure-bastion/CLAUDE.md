@@ -17,7 +17,7 @@ bastion logs <app terms...> [-n N] [-s 1h] [--errors] [-g pat] [--system] [--str
 
 | File | Purpose |
 |---|---|
-| `default.nix` | Installs `azure-cli.withExtensions [ssh bastion]` + the scripts' runtime deps (`proxychains-ng`, `openssh`), all gated by `pkgs.stdenv.isLinux`. Also installs `pkgs.sqlcl` (Oracle SQLcl CLI — `sql` on PATH) for the `oracle-sqlcl` MCP server (`../../dev/ai/oracle-sqlcl-mcp.nix`), `pkgs.jetbrains.datagrip`, and `pkgs.azure-storage-azcopy`. Renders `~/.config/azure-bastion.env` via `sops.templates` from the `azure/*` keys. Also puts `jq` + `curl` on PATH for `bastion logs`. Sets `home.sessionVariables.BASTION_SSH_VIA_SOCKS = "1"`. The vendored `sqldeveloper` (`packages/sqldeveloper/`) is **disabled** (commented out 2026-12-19, both the `let` binding and the `home.packages` entry) — uncomment both to re-enable. |
+| `default.nix` | Installs `azure-cli.withExtensions [ssh bastion]` + the scripts' runtime deps (`proxychains-ng`, `openssh`), all gated by `pkgs.stdenv.hostPlatform.isLinux`. Also installs `pkgs.sqlcl` (Oracle SQLcl CLI — `sql` on PATH) for the `oracle-sqlcl` MCP server (`../../dev/ai/oracle-sqlcl-mcp.nix`), `pkgs.datagrip`, and `pkgs.azure-storage-azcopy`. Renders `~/.config/azure-bastion.env` via `sops.templates` from the `azure/*` keys. Also puts `jq` + `curl` on PATH for `bastion logs`. Sets `home.sessionVariables.BASTION_SSH_VIA_SOCKS = "1"`. The vendored `sqldeveloper` (`packages/sqldeveloper/`) is **disabled** (commented out 2026-12-19, both the `let` binding and the `home.packages` entry) — uncomment both to re-enable. |
 
 The scripts fronted by `bastion` (in `DotFiles/scripts/boeing/bastion.d/`):
 

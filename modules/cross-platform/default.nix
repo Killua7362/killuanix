@@ -35,7 +35,7 @@ in {
 
     nixpkgs.config.permittedInsecurePackages = [
       "openssl-1.1.1w"
-      "ventoy-1.1.12"
+      "ventoy-1.1.18"
     ];
 
     # Common packages - these will be available on all systems
@@ -44,12 +44,12 @@ in {
       ++ terminalPackages
       ++ devPackages
       ++ (
-        if pkgs.stdenv.isLinux
+        if pkgs.stdenv.hostPlatform.isLinux
         then desktopPackages
         else []
       )
       ++ (
-        if pkgs.stdenv.isDarwin
+        if pkgs.stdenv.hostPlatform.isDarwin
         then macPackages
         else []
       );
@@ -57,9 +57,9 @@ in {
     # Platform-specific home directory
     home.username = userConfig.username;
     home.homeDirectory =
-      if pkgs.stdenv.isLinux
+      if pkgs.stdenv.hostPlatform.isLinux
       then userConfig.homeDirectories.linux
-      else if pkgs.stdenv.isDarwin
+      else if pkgs.stdenv.hostPlatform.isDarwin
       then userConfig.homeDirectories.mac
       else "/home/${userConfig.username}";
 
@@ -67,7 +67,7 @@ in {
     home.sessionVariables =
       userConfig.sessionVariables
       // (
-        if pkgs.stdenv.isLinux
+        if pkgs.stdenv.hostPlatform.isLinux
         then {
           MANPAGER = "nvim +Man!";
           MANWIDTH = "999";
@@ -77,7 +77,7 @@ in {
           # XDG_CONFIG_HOME = "$HOME/.config";
           # XDG_DATA_DIRS = "$HOME/.nix-profile/share:$XDG_DATA_DIRS";
         }
-        else if pkgs.stdenv.isDarwin
+        else if pkgs.stdenv.hostPlatform.isDarwin
         then {
           TERMINFO_DIRS = "${pkgs.kitty.terminfo.outPath}/share/terminfo";
         }
@@ -89,13 +89,13 @@ in {
     # '';
 
     # Platform-specific services
-    services.lorri.enable = lib.mkIf (pkgs.stdenv.isLinux) true;
-    services.flatpak.enable = lib.mkIf (pkgs.stdenv.isLinux) true;
+    services.lorri.enable = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux) true;
+    services.flatpak.enable = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux) true;
 
-    # targets.genericLinux.enable = lib.mkIf (pkgs.stdenv.isLinux) true;
+    # targets.genericLinux.enable = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux) true;
 
     # Flatpak packages (Linux specific)
-    services.flatpak.packages = lib.mkIf (pkgs.stdenv.isLinux) [
+    services.flatpak.packages = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux) [
       "com.logseq.Logseq"
       "com.github.tchx84.Flatseal"
       "com.usebottles.bottles"
@@ -110,7 +110,7 @@ in {
     ];
 
     # Pre-seed JDownloader2 flatpak config (download path, disable auto-updates, Real-Debrid)
-    home.activation.jdownloaderConfig = lib.mkIf (pkgs.stdenv.isLinux) (lib.hm.dag.entryAfter ["writeBoundary" "sopsNix"] (let
+    home.activation.jdownloaderConfig = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux) (lib.hm.dag.entryAfter ["writeBoundary" "sopsNix"] (let
       jdCfgDir = "${config.home.homeDirectory}/.var/app/org.jdownloader.JDownloader/data/jdownloader/cfg";
       generalSettings = builtins.toJSON {
         defaultdownloadfolder = "${config.home.homeDirectory}/Downloads/JDownloader";

@@ -115,7 +115,7 @@ at minimum `metadata.xml`, `qt_style.qss`, `html_wrapper.html`, and
 
 Imported from `modules/cross-platform/default.nix` so the config lands on
 every Linux home (`chrollo`, `killua`, `archnix`). macOS skips it via the
-`lib.mkIf pkgs.stdenv.isLinux` guard in `rssguard.nix`. The matching server
+`lib.mkIf pkgs.stdenv.hostPlatform.isLinux` guard in `rssguard.nix`. The matching server
 side is `modules/containers/freshrss/` on `chrollo` + `killua`. `archnix`
 won't have a local FreshRSS server unless you point `account-seed.nix` at a
 remote one.

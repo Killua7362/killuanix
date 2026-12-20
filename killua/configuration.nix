@@ -79,6 +79,10 @@
     connectivity.enabled = false;
     main.no-auto-default = "*";
   };
+  # iwd instead of wpa_supplicant: rescans far more eagerly while associated,
+  # so nm-applet's network list doesn't go stale once connected. The NixOS
+  # module auto-enables networking.wireless.iwd; saved NM profiles carry over.
+  networking.networkmanager.wifi.backend = "iwd";
 
   # ── Locale / Timezone ──
   time.timeZone = "Asia/Kolkata";
@@ -137,7 +141,7 @@
       support32Bit = true;
     };
     pulse.enable = true;
-    jack.enable = true;
+    # jack.enable = true;  # deprecated (LD_LIBRARY_PATH impurity); use `pw-jack <app>` from pipewire.jack (in systemPackages)
     wireplumber.enable = true;
     extraConfig.pipewire-pulse."30-network-tcp" = {
       "pulse.cmd" = [
@@ -255,6 +259,7 @@
 
   # ── Packages ──
   environment.systemPackages = with pkgs; [
+    pipewire.jack # pw-jack wrapper — replaces deprecated services.pipewire.jack.enable
     git
     bluez-tools
     moonlight-qt
@@ -330,7 +335,7 @@
       # validated by the *build-time* nix (still upstream until the first
       # Determinate-enabled generation lands), which rejects unknown flags
       # and aborts the build.
-      experimental-features = "nix-command flakes";
+      experimental-features = ["nix-command" "flakes"];
       flake-registry = "";
       nix-path = config.nix.nixPath;
       # Allow non-root users to use the substituters declared in flake.nix's

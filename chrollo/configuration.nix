@@ -9,6 +9,53 @@
     command = "${lib.getExe config.programs.uwsm.package} start hyprland-uwsm.desktop";
     user = "killua";
   };
+
+  # Colemak on the internal keyboard (physical QWERTY position -> Colemak
+  # output), applied by keyd below. Single source for keyd's [main] layer and
+  # the `kbd-layout` toggle (identity-binds these keys at runtime for QWERTY).
+  colemak = {
+    e = "f";
+    r = "p";
+    t = "g";
+    y = "j";
+    u = "l";
+    i = "u";
+    o = "y";
+    p = ";";
+    s = "r";
+    d = "s";
+    f = "t";
+    g = "d";
+    j = "n";
+    k = "e";
+    l = "i";
+    ";" = "o";
+    n = "k";
+  };
+
+  # Runtime Colemak <-> QWERTY toggle for the keyd-remapped internal keyboard
+  # (DMS bar pill: dankActions variant_kbdlayout). Talks to keyd over its IPC
+  # socket (needs the `keyd` group below). QWERTY = identity-bind every Colemak
+  # key; Colemak = `keyd bind reset` (back to the config). Temporary by design:
+  # binds live only in the keyd process, so reboot / keyd restart = Colemak
+  # again. State file stores boot_id + keyd MainPID so it reads back correctly.
+  kbdLayout = pkgs.writeShellApplication {
+    name = "kbd-layout";
+    runtimeInputs = [pkgs.keyd pkgs.systemd];
+    text = ''
+      # Not $XDG_RUNTIME_DIR: that is wiped on logout while keyd keeps the binds.
+      state="''${XDG_CACHE_HOME:-$HOME/.cache}/kbd-layout-qwerty"
+      id="$(cat /proc/sys/kernel/random/boot_id) $(systemctl show -p MainPID --value keyd)"
+      is_qwerty() { [ -f "$state" ] && [ "$(cat "$state")" = "$id" ]; }
+      case "''${1:-status}" in
+        status) if is_qwerty; then echo QWERTY; else echo Colemak; fi ;;
+        qwerty) keyd bind ${lib.concatStringsSep " " (map (k: "'${k}=${k}'") (lib.attrNames colemak))} >/dev/null && mkdir -p "$(dirname "$state")" && echo "$id" > "$state" ;;
+        colemak) keyd bind reset >/dev/null && rm -f "$state" ;;
+        toggle) if is_qwerty; then "$0" colemak; else "$0" qwerty; fi ;;
+        *) echo "usage: kbd-layout [status|toggle|qwerty|colemak]" >&2; exit 2 ;;
+      esac
+    '';
+  };
 in {
   imports = [
     ./hardware-configuration.nix
@@ -122,6 +169,10 @@ in {
       connectivity.enabled = false;
       main.no-auto-default = "*";
     };
+    # iwd instead of wpa_supplicant: rescans far more eagerly while associated,
+    # so nm-applet's network list doesn't go stale once connected. The NixOS
+    # module auto-enables networking.wireless.iwd; saved NM profiles carry over.
+    wifi.backend = "iwd";
   };
 
   # networking.nameservers = [
@@ -200,29 +251,12 @@ in {
     keyboards.internal = {
       ids = ["0001:0001"];
       settings = {
-        main = {
-          capslock = "overload(hyper, esc)";
-          esc = "capslock";
-
-          # Colemak (physical QWERTY position -> Colemak output)
-          e = "f";
-          r = "p";
-          t = "g";
-          y = "j";
-          u = "l";
-          i = "u";
-          o = "y";
-          p = ";";
-          s = "r";
-          d = "s";
-          f = "t";
-          g = "d";
-          j = "n";
-          k = "e";
-          l = "i";
-          ";" = "o";
-          n = "k";
-        };
+        main =
+          {
+            capslock = "overload(hyper, esc)";
+            esc = "capslock";
+          }
+          // colemak;
 
         # Modifier layer activated while capslock is held: acts as
         # Control+Alt+Meta(Super). Empty body — the `:C-A-M` suffix is the
@@ -231,6 +265,10 @@ in {
       };
     };
   };
+
+  # keyd chgrps its IPC socket (/run/keyd.socket) to `keyd` when the group
+  # exists, letting killua run `keyd bind` (the kbd-layout toggle) unprivileged.
+  users.groups.keyd = {};
 
   services.printing.enable = true;
 
@@ -246,7 +284,7 @@ in {
       support32Bit = true;
     };
     pulse.enable = true;
-    jack.enable = true;
+    # jack.enable = true;  # deprecated (LD_LIBRARY_PATH impurity); use `pw-jack <app>` from pipewire.jack (in systemPackages)
     wireplumber.enable = true;
     extraConfig.pipewire-pulse."30-network-tcp" = {
       "pulse.cmd" = [
@@ -264,7 +302,7 @@ in {
     isNormalUser = true;
     openssh.authorizedKeys.keys = inputs.self.commonModules.user.userConfig.sshKeys;
     description = "killua";
-    extraGroups = ["networkmanager" "wheel" "openvpn" "docker" "audio" "libvirtd"];
+    extraGroups = ["networkmanager" "wheel" "openvpn" "docker" "audio" "libvirtd" "keyd"];
     shell = pkgs.zsh;
     linger = true;
     autoSubUidGidRange = true;
@@ -276,6 +314,8 @@ in {
   };
 
   environment.systemPackages = with pkgs; [
+    kbdLayout
+    pipewire.jack # pw-jack wrapper — replaces deprecated services.pipewire.jack.enable
     bluez-tools
     git
     moonlight-qt
@@ -313,7 +353,7 @@ in {
     overlays = [
     ];
     config = {
-      pulseaudio = true;
+      # pulseaudio = true;  # deprecated no-op in nixpkgs (warning); PipeWire handles pulse
       allowUnfree = true;
       permittedInsecurePackages = [
         "qtwebengine-5.15.19"
@@ -340,7 +380,7 @@ in {
       # validated by the *build-time* nix (still upstream until the first
       # Determinate-enabled generation lands), which rejects unknown flags
       # and aborts the build.
-      experimental-features = "nix-command flakes";
+      experimental-features = ["nix-command" "flakes"];
       flake-registry = "";
       nix-path = config.nix.nixPath;
       # Allow non-root users to use the substituters declared in flake.nix's

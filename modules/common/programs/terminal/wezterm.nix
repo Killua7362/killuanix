@@ -14,7 +14,7 @@
   isTargetHost = hostName == "chrollo" || hostName == "killua";
 in {
   programs.wezterm = {
-    enable = lib.mkDefault (pkgs.stdenv.isLinux && isTargetHost);
+    enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux && isTargetHost);
     # extraConfig is written verbatim to ~/.config/wezterm/wezterm.lua.
     # Palette values are interpolated from config.theme.palette (static,
     # matches kitty/ghostty/tmux). Colemak neio = left/down/up/right.

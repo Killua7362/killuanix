@@ -27,5 +27,5 @@ in {
     ./mermaid.nix
   ];
 
-  home.packages = lib.optionals pkgs.stdenv.isLinux [diagramsMimeInfo];
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [diagramsMimeInfo];
 }

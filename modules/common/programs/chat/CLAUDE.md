@@ -11,7 +11,7 @@ Home Manager module for messaging-aggregator apps. Currently just Ferdium.
 
 ## Integration
 
-Imported per-host (NixOS only) from `chrollo/home-manager/home.nix` and `killua/home.nix`. **Not** wired into `modules/common/programs.nix` — that would also push it onto archnix and macnix, which the user does not want. Module body is gated by `lib.mkIf pkgs.stdenv.isLinux` as a defensive guard.
+Imported per-host (NixOS only) from `chrollo/home-manager/home.nix` and `killua/home.nix`. **Not** wired into `modules/common/programs.nix` — that would also push it onto archnix and macnix, which the user does not want. Module body is gated by `lib.mkIf pkgs.stdenv.hostPlatform.isLinux` as a defensive guard.
 
 ## What is declarative — and what is not
 

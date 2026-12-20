@@ -170,7 +170,7 @@
     '';
   };
 in
-  lib.mkIf pkgs.stdenv.isLinux {
+  lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     sops.secrets = lib.mapAttrs' (_: path: lib.nameValuePair path {}) entries;
     home.packages = [clipboardMenu];
   }

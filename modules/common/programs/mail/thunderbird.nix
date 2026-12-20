@@ -80,7 +80,7 @@
   };
 in {
   programs.thunderbird = {
-    enable = lib.mkDefault (pkgs.stdenv.isLinux || pkgs.stdenv.isDarwin);
+    enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux || pkgs.stdenv.hostPlatform.isDarwin);
 
     profiles.default = {
       isDefault = true;

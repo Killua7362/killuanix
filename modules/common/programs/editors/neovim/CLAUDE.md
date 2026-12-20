@@ -18,7 +18,7 @@ All plugins are provided via Nix (`pkgs.vimPlugins`), not downloaded at runtime.
 
 ### Package Settings
 
-- Uses `neovim-nightly-overlay` as the base neovim-unwrapped
+- Uses `neovim-nightly-overlay` as the base neovim-unwrapped — wrapped with `overrideAttrs` to add an `nvim.desktop` → `org.neovim.nvim.desktop` symlink (nightly renamed the file; nixpkgs wrapper still expects the old name). Forces a local neovim build; drop once the wrapper catches up.
 - Python3 and Node.js hosts enabled
 - `wrapRc = true` -- Lua config is bundled into the Nix derivation
 - Extra paths passed to Lua: jdtls, lombok, java-debug-adapter, java-test, debugpy, lldb/codelldb, delve, bashdb

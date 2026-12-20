@@ -58,7 +58,7 @@
     '';
   };
 in {
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     # Read-only by design: uses the account's read-only primary key
     # (azure/cosmos_ro_key — portal: Keys → Read-only Keys), NOT the full
     # master key (azure/cosmos_auth_key, which bastion cosmos uses). Cosmos

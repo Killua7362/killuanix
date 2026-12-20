@@ -274,9 +274,7 @@ M.binds = {
   -- ============================================================
   -- bindl (locked = fires while screen locked): media + mute
   -- ============================================================
-  { keys = ", XF86AudioMute",       locked = true, action = A.exec("uwsm-app -- wpctl set-mute @DEFAULT_SINK@ toggle") },
   { keys = "Alt, XF86AudioMute",    locked = true, action = A.exec("uwsm-app -- wpctl set-mute @DEFAULT_SOURCE@ toggle") },
-  { keys = ", XF86AudioMicMute",    locked = true, action = A.exec("uwsm-app -- wpctl set-mute @DEFAULT_SOURCE@ toggle") },
   { keys = "Super+Shift, N",        locked = true, action = A.exec("uwsm-app -- playerctl next || playerctl position `bc <<< '100 * $(playerctl metadata mpris:length) / 1000000 / 100'`") },
   { keys = ", XF86AudioNext",       locked = true, action = A.exec("uwsm-app -- playerctl next || playerctl position `bc <<< '100 * $(playerctl metadata mpris:length) / 1000000 / 100'`") },
   { keys = ", XF86AudioPrev",       locked = true, action = A.exec("uwsm-app -- playerctl previous") },
@@ -284,6 +282,8 @@ M.binds = {
   { keys = "Super+Shift, P",        locked = true, action = A.exec("uwsm-app -- playerctl play-pause") },
   { keys = ", XF86AudioPlay",       locked = true, action = A.exec("uwsm-app -- playerctl play-pause") },
   { keys = ", XF86AudioPause",      locked = true, action = A.exec("uwsm-app -- playerctl play-pause") },
+  -- F1 / F4 mute keys. Exactly ONE bind per keysym: a second (wpctl) bind on the
+  -- same key fired too, toggling twice per press -> mute flipped straight back.
   { keys = ", XF86AudioMute",       locked = true, action = A.exec("dms ipc call audio mute") },
   { keys = ", XF86AudioMicMute",    locked = true, action = A.exec("dms ipc call audio micmute") },
 

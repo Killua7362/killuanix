@@ -4,75 +4,21 @@
   ...
 }: {
   programs.dank-material-shell.settings = {
-    # ---- Top-bar widget visibility (left/center/right placement is in barConfigs below) ----
-    showLauncherButton = true;
-    showWorkspaceSwitcher = true;
-    showFocusedWindow = true;
-    showWeather = true;
-    showMusic = true;
-    showClipboard = false; # clipboard history lives on Super+V (wofi + cliphist), not the DMS bar
-    showCpuUsage = true;
-    showMemUsage = true;
+    # ---- Top-bar widgets: visibility/placement/per-widget options are in barConfigs below ----
     showCpuTemp = true;
     showGpuTemp = true;
-    showSystemTray = true;
-    showClock = true;
-    showNotificationButton = true;
-    showBattery = true;
-    showControlCenterButton = true;
-    showCapsLockIndicator = true;
 
-    # ---- Bar widget compact modes / behavior ----
-    clockCompactMode = false;
-    focusedWindowCompactMode = false;
-    runningAppsCompactMode = true;
-    keyboardLayoutNameCompactMode = false;
-    runningAppsCurrentWorkspace = true;
-    runningAppsGroupByApp = false;
-    runningAppsCurrentMonitor = false;
+    # ---- Bar behavior ----
+    barElevationEnabled = false; # M3 elevation shadow under the bar
     appIdSubstitutions = [];
     centeringMode = "index";
-    barMaxVisibleApps = 0;
-    barMaxVisibleRunningApps = 0;
-    barShowOverflowBadge = true;
-
-    # ---- Apps-on-bar (running apps shown as dock-style icons) ----
-    appsDockHideIndicators = false;
-    appsDockColorizeActive = false;
-    appsDockActiveColorMode = "primary";
-    appsDockEnlargeOnHover = false;
-    appsDockEnlargePercentage = 125;
-    appsDockIconSizePercentage = 100;
 
     # ---- Music widget visuals ----
-    waveProgressEnabled = true;
     scrollTitleEnabled = true;
     audioVisualizerEnabled = true;
-    audioScrollMode = "volume";
     audioWheelScrollAmount = 5;
-    mediaSize = 1;
 
-    # ---- Workspace switcher widget ----
-    showWorkspaceIndex = false;
-    showWorkspaceName = false;
-    showWorkspacePadding = false;
-    workspaceScrolling = false;
-    showWorkspaceApps = true;
-    workspaceDragReorder = true;
-    maxWorkspaceIcons = 3;
-    workspaceAppIconSizeOffset = 0;
-    groupWorkspaceApps = true;
-    workspaceFollowFocus = false;
-    showOccupiedWorkspacesOnly = false;
-    reverseScrolling = false;
-    dwlShowAllTags = false;
-    workspaceColorMode = "default";
-    workspaceOccupiedColorMode = "none";
-    workspaceUnfocusedColorMode = "default";
-    workspaceUrgentColorMode = "default";
-    workspaceFocusedBorderEnabled = false;
-    workspaceFocusedBorderColor = "primary";
-    workspaceFocusedBorderThickness = 2;
+    # ---- Workspace switcher widget (rest of its options: barConfigs workspaceSwitcher entry) ----
     workspaceNameIcons = {};
 
     # ---- Bar instances (one bar per entry; per-bar layout/style/behavior) ----
@@ -84,13 +30,54 @@
         position = 0;
         screenPreferences = ["all"];
         showOnLastDisplay = true;
+        # v52 schema: per-widget options live inside each widget object (the old
+        # top-level show*/workspace*/launcherLogo*/clockCompactMode/... keys are gone).
         leftWidgets = [
-          "launcherButton"
-          "workspaceSwitcher"
-          "focusedWindow"
+          {
+            id = "launcherButton";
+            enabled = true;
+            launcherLogoMode = "apps";
+            launcherLogoCustomPath = "";
+            launcherLogoColorOverride = "";
+            launcherLogoBrightness = 0.5;
+            launcherLogoContrast = 1;
+            launcherLogoSizeOffset = 0;
+          }
+          {
+            id = "workspaceSwitcher";
+            enabled = true;
+            showWorkspaceIndex = false;
+            showWorkspaceName = false;
+            showWorkspacePadding = false;
+            showWorkspaceApps = true;
+            workspaceDragReorder = true;
+            maxWorkspaceIcons = 3;
+            workspaceAppIconSizeOffset = 0;
+            groupWorkspaceApps = true;
+            workspaceFollowFocus = false;
+            showOccupiedWorkspacesOnly = false;
+            reverseScrolling = false;
+            dwlShowAllTags = false;
+            workspaceColorMode = "default";
+            workspaceOccupiedColorMode = "none";
+            workspaceUnfocusedColorMode = "default";
+            workspaceUrgentColorMode = "default";
+            workspaceFocusedBorderEnabled = false;
+            workspaceFocusedBorderColor = "primary";
+            workspaceFocusedBorderThickness = 2;
+          }
+          {
+            id = "focusedWindow";
+            enabled = true;
+            focusedWindowShowAppName = true;
+          }
         ];
         centerWidgets = [
-          "clock"
+          {
+            id = "clock";
+            enabled = true;
+            clockCompactMode = false;
+          }
         ];
         rightWidgets =
           [
@@ -107,14 +94,61 @@
               enabled = true;
             }
           ]
+          # Colemak <-> QWERTY toggle — chrollo only (keyd Colemak on the
+          # internal keyboard; `kbd-layout` lives in chrollo/configuration.nix).
+          ++ lib.optionals (hostName == "chrollo") [
+            {
+              id = "dankActions:variant_kbdlayout";
+              enabled = true;
+            }
+          ]
+          # CPU / memory pills are "sysmon" widgets with a metrics list (v49+).
           ++ [
             "systemTray"
-            "cpuUsage"
-            "memUsage"
+            {
+              enabled = true;
+              id = "sysmon";
+              popout = "processes";
+              metrics = [
+                {
+                  device = "cpu";
+                  vals = ["usage"];
+                }
+              ];
+            }
+            {
+              enabled = true;
+              id = "sysmon";
+              popout = "processes";
+              metrics = [
+                {
+                  device = "memory";
+                  vals = ["used"];
+                }
+              ];
+            }
             "notificationButton"
             "battery"
-            "controlCenterButton"
+            {
+              id = "controlCenterButton";
+              enabled = true;
+              showNetworkIcon = true;
+              showVpnIcon = true;
+              showBluetoothIcon = true;
+              showAudioIcon = true;
+              showAudioPercent = false;
+              showMicIcon = false;
+              showMicPercent = true;
+              showBrightnessIcon = false;
+              showBrightnessPercent = false;
+              showBatteryIcon = false;
+              showPrinterIcon = false;
+              showScreenSharingIcon = true;
+            }
           ];
+        # Flush (docked) on every workspace. Without this the bar floats (spacing gap +
+        # rounded corners) and only flattens when maximizeDetection sees a maximized window.
+        attachToScreenEdge = true;
         spacing = 4;
         innerPadding = 4;
         bottomGap = 0;
@@ -124,7 +158,6 @@
         noBackground = false;
         maximizeWidgetIcons = false;
         maximizeWidgetText = false;
-        removeWidgetPadding = false;
         widgetPadding = 8;
         gothCornersEnabled = false;
         gothCornerRadiusOverride = false;
@@ -148,13 +181,15 @@
         popupGapsManual = 4;
         maximizeDetection = true;
         scrollEnabled = true;
-        scrollXBehavior = "column";
+        scrollXBehavior = "focusWindow"; # v52 name for the old "column" behavior
         scrollYBehavior = "workspace";
         shadowIntensity = 0;
         shadowOpacity = 60;
         shadowColorMode = "text";
         shadowCustomColor = "#000000";
         clickThrough = false;
+        followInterfaceStyle = true; # bar style tracks the global interface style
+        widgetFollowInterfaceStyle = true;
       }
     ];
 

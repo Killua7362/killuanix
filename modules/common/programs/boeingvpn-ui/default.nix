@@ -58,9 +58,9 @@
       patchShebangs $out/bin/boeingvpn-ui
     '';
 in {
-  home.packages = lib.optionals pkgs.stdenv.isLinux [boeingvpnUi];
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [boeingvpnUi];
 
-  systemd.user.services.boeingvpn-ui = lib.mkIf pkgs.stdenv.isLinux {
+  systemd.user.services.boeingvpn-ui = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "Boeing VPN browser UI daemon";
       After = ["graphical-session.target"];

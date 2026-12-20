@@ -152,7 +152,19 @@ in {
           suffix-LD = true;
           wrapRc = true;
           # aliases = [ "nvim" ];
-          neovim-unwrapped = inputs.neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          # Nightly renamed share/applications/nvim.desktop → org.neovim.nvim.desktop,
+          # but the nixpkgs wrapper still `substitute`s nvim.desktop and fails.
+          # Compat symlink (costs a local neovim build). Drop once nixpkgs' wrapper
+          # handles the new name.
+          neovim-unwrapped = inputs.neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+            postInstall =
+              (old.postInstall or "")
+              + ''
+                if [ -e $out/share/applications/org.neovim.nvim.desktop ] && [ ! -e $out/share/applications/nvim.desktop ]; then
+                  ln -s org.neovim.nvim.desktop $out/share/applications/nvim.desktop
+                fi
+              '';
+          });
           hosts.python3.enable = true;
           hosts.node.enable = true;
         };
@@ -167,7 +179,9 @@ in {
           # these levels. The default runtime is chosen at attach time from
           # $JAVA_HOME (see java.lua): JDK 25 everywhere, JDK 8 inside the
           # Boeing bdsi tree where direnv pins JAVA_HOME → ~/.local/jvm/jdk8.
-          jdk8 = "${pkgs.zulu8}";
+          # gtkSupport=false: JDK<17 zulu pulls gtk2, which nixpkgs now refuses to
+          # evaluate. Only used headless (jdtls/maven), so no GTK L&F needed.
+          jdk8 = "${pkgs.zulu8.override {gtkSupport = false;}}";
           jdk21 = "${pkgs.jdk21.home}";
           jdk25 = "${pkgs.jdk25.home}";
           java_debug_adapter = "${pkgs.vscode-extensions.vscjava.vscode-java-debug}/share/vscode/extensions/vscjava.vscode-java-debug";

@@ -71,7 +71,7 @@
   # Shell-escape via single-quoting + close-reopen for embedded apostrophes.
   shEscape = s: "'" + lib.replaceStrings ["'"] ["'\\''"] s + "'";
 in
-  lib.mkIf (pkgs.stdenv.isLinux && cfg.enable) {
+  lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.enable) {
     assertions = [
       {
         assertion = cfg.mode == "schema-only";

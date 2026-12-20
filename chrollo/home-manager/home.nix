@@ -41,8 +41,8 @@
 
   # NixOS-specific packages
   home.packages = with pkgs; [
-    jetbrains.idea
-    jetbrains.webstorm
+    intellij-idea
+    webstorm
     #    inputs.quickshell.packages.x86_64-linux.default
     #	fish
     #$javaPackages.compiler.openjdk8

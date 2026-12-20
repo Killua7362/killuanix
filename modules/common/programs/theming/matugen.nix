@@ -12,7 +12,7 @@
   # Wallpaper-driven theming for kitty / starship / zellij / qutebrowser is
   # intentionally disabled — those apps use the static palette defined in
   # their own nix modules.
-  config = lib.mkIf pkgs.stdenv.isLinux {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     home.packages = with pkgs; [
       matugen # in case DMS doesn't bring it
       pywalfox-native # firefox dynamic theming (needs addon + `pywalfox install`)

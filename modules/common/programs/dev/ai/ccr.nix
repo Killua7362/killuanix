@@ -86,22 +86,27 @@ in {
     path = "${config.home.homeDirectory}/.claude-code-router/config.json";
   };
 
-  # Always-on daemon so `claude` / `ruflo` / `claude-flow` work without the
-  # user remembering to `ccr start` first. Linux only — macOS users run
-  # `ccr start` manually until/unless we add a launchd agent.
-  systemd.user.services.ccr = lib.mkIf pkgs.stdenv.isLinux {
-    Unit = {
-      Description = "Claude Code Router — Anthropic-API impersonator routing to NVIDIA NIM";
-      After = ["network-online.target"];
-      Wants = ["network-online.target"];
-    };
-    Service = {
-      Type = "simple";
-      ExecStart = "${ccr}/bin/ccr start";
-      ExecStop = "${ccr}/bin/ccr stop";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-    Install.WantedBy = ["default.target"];
-  };
+  # DISABLED (2026-12-19): ccr 3.x rewrite — `ccr start` now detaches and exits 0, so
+  # this Type=simple unit ran ExecStop immediately; config moved to ~/.claude-code-router/
+  # config.sqlite (UI-managed), so the sops config.json below is likely ignored. To
+  # re-enable: ExecStart = "${ccr}/bin/ccr serve --no-open --host 127.0.0.1" (foreground,
+  # mgmt :3458 + gateway :3456) and drop ExecStop.
+  # # Always-on daemon so `claude` / `ruflo` / `claude-flow` work without the
+  # # user remembering to `ccr start` first. Linux only — macOS users run
+  # # `ccr start` manually until/unless we add a launchd agent.
+  # systemd.user.services.ccr = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+  #   Unit = {
+  #     Description = "Claude Code Router — Anthropic-API impersonator routing to NVIDIA NIM";
+  #     After = ["network-online.target"];
+  #     Wants = ["network-online.target"];
+  #   };
+  #   Service = {
+  #     Type = "simple";
+  #     ExecStart = "${ccr}/bin/ccr start";
+  #     ExecStop = "${ccr}/bin/ccr stop";
+  #     Restart = "on-failure";
+  #     RestartSec = 5;
+  #   };
+  #   Install.WantedBy = ["default.target"];
+  # };
 }
