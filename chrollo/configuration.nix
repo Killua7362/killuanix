@@ -168,6 +168,14 @@ in {
     settings = {
       connectivity.enabled = false;
       main.no-auto-default = "*";
+      # Let NM alone drive wifi connects. With the default (true) iwd
+      # autoconnects on its own while NM also issues Connect/Disconnect; when
+      # NM aborts an in-flight iwd autoconnect (NM start/restart, or right after
+      # a drop like "AP appears to change mode ... disconnect") iwd 3.12 aborts
+      # auth (DEAUTH_LEAVING) and wedges: every later Connect fails instantly
+      # with "connect-failed, status: 1" / "Connected BSS not in scan results",
+      # never reaching the driver, until iwd restarts (2026-12-21, two boots).
+      device."wifi.iwd.autoconnect" = false;
     };
     # iwd instead of wpa_supplicant: rescans far more eagerly while associated,
     # so nm-applet's network list doesn't go stale once connected. The NixOS
@@ -279,6 +287,18 @@ in {
   # keyd chgrps its IPC socket (/run/keyd.socket) to `keyd` when the group
   # exists, letting killua run `keyd bind` (the kbd-layout toggle) unprivileged.
   users.groups.keyd = {};
+
+  # ...but keyd then calls setgid("keyd"), which the upstream NixOS unit's
+  # hardening blocks (no CAP_SETGID in CapabilityBoundingSet, and
+  # `~@privileged` filters the @setuid syscalls) -> "setgid: Operation not
+  # permitted", crash loop, no remap at all (keyboard stays QWERTY).
+  # Start the daemon with gid=keyd already, so the setgid is a no-op that
+  # needs no capability, and re-allow @setuid after `~@privileged` (mkAfter:
+  # systemd applies SystemCallFilter entries in order, later wins).
+  systemd.services.keyd.serviceConfig = {
+    Group = "keyd";
+    SystemCallFilter = lib.mkAfter ["@setuid"];
+  };
 
   services.printing.enable = true;
 
