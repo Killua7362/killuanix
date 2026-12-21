@@ -45,10 +45,17 @@
 # ──────────────────────────────────────────────────────────────────────────
 {
   pkgs,
+  lib,
   config,
   ...
 }: let
   sopsPath = name: config.sops.secrets.${name}.path;
+
+  # True when a quadlet container is defined, i.e. its module is imported in
+  # ./default.nix. UI that only makes sense with that container (the SearXNG
+  # search box, the FreshRSS feeds panel) is gated on this, so
+  # re-enabling a container brings its UI back with no other edit.
+  hasContainer = name: config.virtualisation.quadlet.containers ? ${name};
 
   # Home-page tile template for the service-bridge backend. Backed by the
   # service-bridge daemon (modules/containers/service-bridge) which combines
@@ -90,34 +97,6 @@
     {
       title = "Claude Docs";
       url = "https://docs.claude.com/";
-    }
-  ];
-
-  selfHostedLinks = [
-    {
-      title = "Glance";
-      url = "http://localhost:8880";
-    }
-    {
-      title = "Portainer";
-      url = "https://localhost:9443";
-    }
-    {
-      title = "Karakeep";
-      url = "http://localhost:9090";
-    }
-    {
-      title = "FreshRSS";
-      url = "http://localhost:8083";
-    }
-    # Cronicle disabled (modules/containers/default.nix)
-    # {
-    #   title = "Cronicle";
-    #   url = "http://localhost:3012";
-    # }
-    {
-      title = "SearXNG";
-      url = "http://localhost:8888";
     }
   ];
 
@@ -427,7 +406,9 @@
       # ── Center column ──────────────────────────────────────────────
       {
         size = "full";
-        widgets = [
+        # Search box needs SearXNG; hidden while that container is disabled.
+        widgets =
+          lib.optional (hasContainer "searxng")
           {
             type = "search";
             "search-engine" = "http://localhost:8888/search?q={QUERY}";
@@ -470,31 +451,32 @@
               }
             ];
           }
-          {
-            type = "bookmarks";
-            title = "Favorites";
-            groups = favoriteGroups;
-          }
-          # Services tiles — sourced from service-bridge so the status is
-          # tri-state (up/down/error) rather than the binary HTTP probe the
-          # native monitor widget does. No control buttons here; those live
-          # on the Containers page below.
-          {
-            type = "custom-api";
-            title = "Services";
-            cache = "30s";
-            url = "http://localhost:8770/services?homepage_only=true";
-            template = serviceBridgeHomeTemplate;
-          }
-          # Feeds — served from service-bridge so the widget can include a
-          # Refresh button and scroll internally. Replaces the old Feeds tab.
-          # Feed URLs live in bridge.py:FEEDS.
-          {
+          ++ [
+            {
+              type = "bookmarks";
+              title = "Favorites";
+              groups = favoriteGroups;
+            }
+            # Services tiles — sourced from service-bridge so the status is
+            # tri-state (up/down/error) rather than the binary HTTP probe the
+            # native monitor widget does. No control buttons here; those live
+            # on the Containers page below.
+            {
+              type = "custom-api";
+              title = "Services";
+              cache = "30s";
+              url = "http://localhost:8770/services?homepage_only=true";
+              template = serviceBridgeHomeTemplate;
+            }
+          ]
+          # Feeds — served from service-bridge (backed by FreshRSS's Greader
+          # API) so the widget can include a Refresh button and scroll
+          # internally. Hidden while the FreshRSS container is disabled.
+          ++ lib.optional (hasContainer "freshrss") {
             type = "iframe";
             source = "http://localhost:8770/feeds";
             height = 600;
-          }
-        ];
+          };
       }
       # ── Right column ───────────────────────────────────────────────
       {
@@ -652,7 +634,8 @@
     ];
   };
 
-  # Containers page — the full quadlet fleet with tri-state status and
+  # Containers page — the systemd/quadlet fleet (`?kind=systemd`; docker
+  # compose entries live on the Docker page below) with tri-state status and
   # start/stop/restart buttons. Powered by the service-bridge daemon
   # (modules/containers/service-bridge). Slug `/containers` is added to the
   # `pages` list below; the home-page Services tile widget covers the 8 hero
@@ -674,8 +657,29 @@
           # Bump if you add many more services to ./service-bridge/services.nix.
           {
             type = "iframe";
-            source = "http://localhost:8770/ui";
+            source = "http://localhost:8770/ui?kind=systemd";
             height = 2800;
+          }
+        ];
+      }
+    ];
+  };
+
+  # Docker page — docker-compose services from the service-bridge catalogue
+  # (entries with `docker = { project; service; }`, e.g. the Boeing `just up`
+  # stack), grouped by compose project with per-project Start/Stop/Restart-all
+  # plus per-service buttons. Same iframe trick as the Containers page.
+  # Bump height if more compose services are added.
+  dockerPage = {
+    name = "Docker";
+    columns = [
+      {
+        size = "full";
+        widgets = [
+          {
+            type = "iframe";
+            source = "http://localhost:8770/ui?kind=docker";
+            height = 900;
           }
         ];
       }
@@ -727,6 +731,7 @@
       homePage
       mediaPage
       containersPage
+      dockerPage
       devPage
     ];
   });

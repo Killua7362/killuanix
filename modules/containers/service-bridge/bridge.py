@@ -1,15 +1,27 @@
 """service-bridge — tri-state status + systemd control for quadlet containers.
 
 Endpoints:
-    GET  /services?homepage_only=true|false
+    GET  /services?homepage_only=true|false&kind=systemd|docker
         Returns [{name, unit, url, icon, status}] where status is one of
-        "up", "down", or "error".
+        "up", "down", "error", or "disabled".
+            disabled : entry has `disabled: true` in services.json (module
+                       turned off in the nix config) — no systemctl/probe
             down  : systemd unit is not active
             error : unit is active AND url is set AND probe failed/non-2xx/3xx
             up    : unit is active AND (url is null OR probe ok)
+        Docker-backed entries (`docker: {project, service}` instead of a
+        systemd `unit`) get the synthetic id "docker:<project>:<service>" in
+        the `unit` field; their state comes from the compose labels.
+    POST /docker/{project}/{action}
+        start/stop/restart every catalogued service of one compose project
+        (only projects named in services.json; never other containers).
+    GET  /ui?kind=systemd|docker
+        Self-contained control page (Glance iframes it). kind=docker groups
+        rows by compose project with per-project bulk buttons.
     POST /services/{unit}/{action}
         action ∈ {start, stop, restart}. Unit must be in the on-disk allowlist
-        loaded from /etc/service-bridge/services.json at startup.
+        loaded from /etc/service-bridge/services.json at startup, and not
+        marked disabled (409 otherwise).
 
 Runs as root on 127.0.0.1:8770. Behind no auth — protected by the loopback
 bind. CORS is allow-listed to the glance origin so its `custom-api` widget
@@ -57,8 +69,18 @@ def _resolve_icon(icon: Optional[str]) -> str:
 
 SERVICES: list[dict] = _cfg["services"]
 for _s in SERVICES:
+    # Docker compose entries have no systemd unit — synthesise a stable id so
+    # the rest of the API (allowlist, POST path) stays unit-keyed.
+    _d = _s.get("docker")
+    if _d:
+        _s["unit"] = f"docker:{_d['project']}:{_d['service']}"
+        _s["detail"] = f"docker compose · {_d['project']}/{_d['service']}"
+    else:
+        _s["detail"] = _s["unit"]
     _s["iconUrl"] = _resolve_icon(_s.get("icon"))
 ALLOWED_UNITS = {s["unit"] for s in SERVICES}
+BY_UNIT = {s["unit"]: s for s in SERVICES}
+DISABLED_UNITS = {s["unit"] for s in SERVICES if s.get("disabled", False)}
 
 app = FastAPI(title="service-bridge")
 app.add_middleware(
@@ -90,8 +112,41 @@ async def http_probe(url: str, allow_insecure: bool) -> bool:
         return False
 
 
+async def _run(*argv: str) -> tuple[int, str, str]:
+    proc = await asyncio.create_subprocess_exec(
+        *argv,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await proc.communicate()
+    return proc.returncode, out.decode(errors="replace"), err.decode(errors="replace")
+
+
+async def docker_containers(d: dict) -> list[tuple[str, str]]:
+    """[(container_id, state)] for a compose service, matched by labels so it
+    doesn't matter which compose file (or container_name) created it."""
+    rc, out, _ = await _run(
+        "docker", "ps", "-a",
+        "--filter", f"label=com.docker.compose.project={d['project']}",
+        "--filter", f"label=com.docker.compose.service={d['service']}",
+        "--format", "{{.ID}} {{.State}} {{.Names}}",
+    )
+    if rc != 0:
+        return []
+    return [tuple(line.split(" ", 2)) for line in out.splitlines() if line.count(" ") >= 2]
+
+
+async def is_active(svc: dict) -> bool:
+    d = svc.get("docker")
+    if d:
+        return any(state == "running" for _, state, _ in await docker_containers(d))
+    return await systemctl_is_active(svc["unit"])
+
+
 async def status_for(svc: dict) -> str:
-    active = await systemctl_is_active(svc["unit"])
+    if svc.get("disabled", False):
+        return "disabled"
+    active = await is_active(svc)
     if not active:
         return "down"
     url = svc.get("url")
@@ -101,20 +156,65 @@ async def status_for(svc: dict) -> str:
     return "up" if ok else "error"
 
 
+async def _containers_label(s: dict) -> str:
+    d = s.get("docker")
+    if not d:
+        return ""
+    cs = await docker_containers(d)
+    if not cs:
+        return "no container — run `just up`"
+    return ", ".join(f"{name} ({state})" for _, state, name in cs)
+
+
+def _kind(s: dict) -> str:
+    return "docker" if s.get("docker") else "systemd"
+
+
 @app.get("/services")
-async def list_services(homepage_only: bool = False):
-    pool = [s for s in SERVICES if (s.get("homepage", False) if homepage_only else True)]
-    statuses = await asyncio.gather(*(status_for(s) for s in pool))
+async def list_services(homepage_only: bool = False, kind: Optional[str] = None):
+    pool = [
+        s for s in SERVICES
+        if (s.get("homepage", False) if homepage_only else True)
+        and (kind is None or _kind(s) == kind)
+    ]
+    statuses, labels = await asyncio.gather(
+        asyncio.gather(*(status_for(s) for s in pool)),
+        asyncio.gather(*(_containers_label(s) for s in pool)),
+    )
     return [
         {
             "name": s["name"],
             "unit": s["unit"],
+            "detail": s["detail"],
+            "kind": _kind(s),
+            "project": (s.get("docker") or {}).get("project", ""),
+            "containers": label,
             "url": s.get("url") or "",
             "iconUrl": s["iconUrl"],
             "status": status,
         }
-        for s, status in zip(pool, statuses)
+        for s, status, label in zip(pool, statuses, labels)
     ]
+
+
+DOCKER_PROJECTS = {s["docker"]["project"] for s in SERVICES if s.get("docker")}
+
+
+@app.post("/docker/{project}/{action}")
+async def docker_project(project: str, action: str):
+    if project not in DOCKER_PROJECTS:
+        raise HTTPException(status_code=404, detail="project not in allowlist")
+    if action not in ACTIONS:
+        raise HTTPException(status_code=400, detail="action must be start|stop|restart")
+    members = [s["docker"] for s in SERVICES if (s.get("docker") or {}).get("project") == project]
+    found = await asyncio.gather(*(docker_containers(d) for d in members))
+    ids = [cid for cs in found for cid, _, _ in cs]
+    if not ids:
+        return {"ok": False, "rc": 1, "stderr": f"no containers for compose project {project} — run `just up` first"}
+    rc, _, stderr = await _run("docker", action, *ids)
+    if rc != 0:
+        return {"ok": False, "rc": rc, "stderr": stderr}
+    return {"ok": True, "count": len(ids)}
 
 
 @app.post("/services/{unit}/{action}")
@@ -123,14 +223,23 @@ async def control(unit: str, action: str):
         raise HTTPException(status_code=404, detail="unit not in allowlist")
     if action not in ACTIONS:
         raise HTTPException(status_code=400, detail="action must be start|stop|restart")
-    proc = await asyncio.create_subprocess_exec(
-        "systemctl", action, unit,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    _, stderr = await proc.communicate()
-    if proc.returncode != 0:
-        return {"ok": False, "rc": proc.returncode, "stderr": stderr.decode(errors="replace")}
+    if unit in DISABLED_UNITS:
+        raise HTTPException(status_code=409, detail="unit is disabled in the nix config")
+    d = BY_UNIT[unit].get("docker")
+    if d:
+        ids = [cid for cid, _, _ in await docker_containers(d)]
+        if not ids:
+            return {
+                "ok": False,
+                "rc": 1,
+                "stderr": f"no container for compose service {d['project']}/{d['service']} "
+                "— create it first (e.g. `just up`)",
+            }
+        rc, _, stderr = await _run("docker", action, *ids)
+    else:
+        rc, _, stderr = await _run("systemctl", action, unit)
+    if rc != 0:
+        return {"ok": False, "rc": rc, "stderr": stderr}
     return {"ok": True}
 
 
@@ -155,36 +264,65 @@ _UI_HTML = """<!doctype html>
   .sb-pill.up    { background: hsla(140, 60%, 55%, 0.18); color: hsl(140, 60%, 65%); }
   .sb-pill.down  { background: hsla(220, 10%, 50%, 0.18); color: hsl(220, 10%, 70%); }
   .sb-pill.error { background: hsla(0, 70%, 60%, 0.22); color: hsl(0, 70%, 70%); }
+  .sb-pill.disabled { background: hsla(35, 85%, 55%, 0.18); color: hsl(35, 85%, 65%); }
+  .sb-row.disabled { opacity: 0.6; }
+  .sb-note { font-size: 0.85rem; color: hsl(220, 10%, 55%); font-style: italic; }
   .sb-btns { display: flex; gap: 0.45rem; }
   .sb-btn { font-size: 0.95rem; padding: 0.45rem 0.95rem; border-radius: 6px; border: 1px solid hsl(220, 10%, 25%); background: hsl(220, 10%, 14%); color: hsl(220, 10%, 85%); cursor: pointer; font-family: inherit; }
   .sb-btn:hover { border-color: hsl(170, 75%, 55%); color: hsl(170, 75%, 65%); }
   .sb-btn.stop:hover, .sb-btn.restart:hover { border-color: hsl(0, 70%, 60%); color: hsl(0, 70%, 70%); }
   .sb-busy { opacity: 0.5; pointer-events: none; }
+  .sb-group { display: flex; justify-content: space-between; align-items: center; margin: 0.6rem 0 0.1rem; padding: 0 0.2rem; }
+  .sb-group:first-child { margin-top: 0; }
+  .sb-group h2 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(220, 10%, 70%); }
+  .sb-group .sb-count { font-weight: 400; color: hsl(220, 10%, 50%); text-transform: none; letter-spacing: 0; margin-left: 0.5rem; }
+  .sb-empty { color: hsl(220, 10%, 55%); padding: 1rem; }
 </style></head>
 <body>
 <div class="sb-list" id="list">Loading…</div>
 <script>
 const API = "http://localhost:8770";
-async function load() {
-  const r = await fetch(API + "/services");
-  const data = await r.json();
-  const list = document.getElementById("list");
-  list.innerHTML = "";
-  for (const s of data) {
-    const row = document.createElement("div");
-    row.className = "sb-row";
-    row.innerHTML = `
-      <img src="${s.iconUrl}" alt="">
-      <div class="sb-meta">
-        <span class="sb-name">${s.name}</span>
-        <span class="sb-unit">${s.unit}</span>
-      </div>
-      <span class="sb-pill ${s.status}">${s.status}</span>
-      <div class="sb-btns">
+const KIND = new URLSearchParams(location.search).get("kind") || "";
+function btns() {
+  return `<div class="sb-btns">
         <button class="sb-btn start" data-action="start">Start</button>
         <button class="sb-btn stop" data-action="stop">Stop</button>
         <button class="sb-btn restart" data-action="restart">Restart</button>
       </div>`;
+}
+function groupHeader(list, project, members) {
+  const up = members.filter(s => s.status !== "down").length;
+  const g = document.createElement("div");
+  g.className = "sb-group";
+  g.innerHTML = `<h2>${project}<span class="sb-count">${up}/${members.length} running</span></h2>${btns()}`;
+  g.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => actProject(project, b.dataset.action, g));
+  });
+  list.appendChild(g);
+}
+async function load() {
+  const r = await fetch(API + "/services" + (KIND ? "?kind=" + encodeURIComponent(KIND) : ""));
+  const data = await r.json();
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  if (!data.length) { list.innerHTML = '<div class="sb-empty">No services.</div>'; return; }
+  let lastProject = null;
+  for (const s of data) {
+    if (KIND === "docker" && s.project !== lastProject) {
+      lastProject = s.project;
+      groupHeader(list, s.project, data.filter(x => x.project === s.project));
+    }
+    const row = document.createElement("div");
+    const disabled = s.status === "disabled";
+    row.className = "sb-row" + (disabled ? " disabled" : "");
+    row.innerHTML = `
+      <img src="${s.iconUrl}" alt="">
+      <div class="sb-meta">
+        <span class="sb-name">${s.name}</span>
+        <span class="sb-unit">${s.containers || s.detail || s.unit}</span>
+      </div>
+      <span class="sb-pill ${s.status}">${s.status}</span>
+      ${disabled ? `<span class="sb-note">disabled in nix config</span>` : btns()}`;
     row.querySelectorAll("button").forEach(b => {
       b.addEventListener("click", () => act(s.unit, b.dataset.action, row));
     });
@@ -202,6 +340,18 @@ async function act(unit, action, row) {
     alert("Bridge error: " + e);
   }
   setTimeout(load, 600);
+}
+async function actProject(project, action, el) {
+  if (!confirm(`${action[0].toUpperCase()+action.slice(1)} all ${project} containers?`)) return;
+  el.classList.add("sb-busy");
+  try {
+    const r = await fetch(`${API}/docker/${encodeURIComponent(project)}/${action}`, { method: "POST" });
+    const j = await r.json();
+    if (!j.ok) alert(`Failed: ${j.stderr || ("rc=" + j.rc)}`);
+  } catch (e) {
+    alert("Bridge error: " + e);
+  }
+  setTimeout(load, 800);
 }
 load();
 setInterval(load, 30000);

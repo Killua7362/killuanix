@@ -157,9 +157,14 @@ in {
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
+      # Hard cap: a hung karakeep web must not block nixos-rebuild switch.
+      TimeoutStartSec = "5min";
     };
     script = ''
       set -u
+      # Every request gets a timeout; explicit --max-time later on the
+      # command line overrides this default (last one wins in curl).
+      curl() { command curl --connect-timeout 5 --max-time 30 "$@"; }
 
       SENTINEL=/var/lib/karakeep/.admin-seeded
       if [ -f "$SENTINEL" ]; then
@@ -241,7 +246,8 @@ in {
 
   # Import the sops-encrypted Netscape HTML bookmark export into Karakeep,
   # placing every imported URL into a single "Imported from sops" list. Runs
-  # on boot AND on a daily timer so the list "always reflects" the encrypted
+  # from a daily Persistent timer only (catches up after boot; not pulled in
+  # by multi-user.target, so it never blocks a switch) so the list "always reflects" the encrypted
   # HTML — edit `secrets/karakeep-bookmarks.html` via sops, the next timer
   # tick (or `systemctl start karakeep-import`) picks the new set up.
   #
@@ -255,15 +261,21 @@ in {
   # logs a hint and exits 0.
   systemd.services.karakeep-import = {
     description = "Import sops-encrypted Netscape HTML bookmarks into Karakeep";
-    wantedBy = ["multi-user.target"];
+    # Timer-only (no wantedBy multi-user.target): otherwise every switch
+    # starts it and switch-to-configuration waits on it — a hung karakeep
+    # web then blocks the whole rebuild. Persistent timer covers boot.
     after = ["karakeep.service" "karakeep-bootstrap.service"];
     requires = ["karakeep.service"];
     path = [pkgs.curl pkgs.jq pkgs.coreutils pkgs.gnugrep pkgs.gnused];
     serviceConfig = {
       Type = "oneshot";
+      TimeoutStartSec = "15min";
     };
     script = ''
       set -u
+      # Every request gets a timeout; explicit --max-time later on the
+      # command line overrides this default (last one wins in curl).
+      curl() { command curl --connect-timeout 5 --max-time 30 "$@"; }
 
       BASE=http://localhost:9090
       API_KEY="$(cat ${sopsPath "karakeep_admin_api_key"})"
@@ -280,14 +292,26 @@ in {
       fi
 
       # Wait for karakeep web to be ready.
+      healthy=0
       for i in $(seq 1 60); do
         if curl -sf -o /dev/null --max-time 2 "$BASE/api/health"; then
+          healthy=1
           break
         fi
         sleep 2
       done
+      if [ "$healthy" != 1 ]; then
+        echo "karakeep web not healthy at $BASE after ~4min — aborting"
+        echo "  (container networking? try: podman network reload --all)"
+        exit 1
+      fi
 
-      AUTH="Authorization: Bearer $API_KEY"
+      # Bearer header lives in a 0600 file, not argv, so the API key
+      # doesn't show up in `ps` for other local users.
+      AUTH_FILE=$(umask 077; mktemp)
+      trap 'rm -f "$AUTH_FILE"' EXIT
+      printf 'Authorization: Bearer %s\n' "$API_KEY" > "$AUTH_FILE"
+      AUTH="@$AUTH_FILE"
 
       # Probe auth before doing any work. If the key in sops is stale/wrong
       # the API replies 401 — log + exit 0 so a missing rotation doesn't

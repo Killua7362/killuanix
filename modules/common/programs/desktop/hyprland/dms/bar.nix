@@ -86,11 +86,11 @@
               enabled = true;
             }
           ]
-          # On-screen keyboard toggle (wvkbd) only on the handheld — chrollo has a
+          # On-screen keyboard toggle (Axidev OSK) only on the handheld — chrollo has a
           # physical keyboard, so the button is just an empty pill there.
           ++ lib.optionals (hostName == "killua") [
             {
-              id = "dankActions:variant_wvkbd";
+              id = "oskToggle";
               enabled = true;
             }
           ]

@@ -20,12 +20,13 @@
   # ══════════════════════════════════════════════════════════════
   # Sysctl tuning
   # ══════════════════════════════════════════════════════════════
+  # vm.max_map_count / net.ipv4.tcp_fin_timeout / split_lock_mitigate come
+  # from Jovian (jovian.steamos.enableSysctlConfig) — not repeated here.
   boot.kernel.sysctl = {
     "vm.swappiness" = 100; # Optimized for ZRAM swap
     "vm.vfs_cache_pressure" = 50;
     "vm.dirty_bytes" = 268435456;
     "vm.compaction_proactiveness" = 0; # Reduce latency spikes during gaming
-    "vm.max_map_count" = 2147483642; # Required by many Steam/Proton games
     # NMI watchdog disabled. On MSI Claw the perf-PMU counter it consumes was
     # the *source* of escalating `perf: interrupt took too long` warnings that
     # preceded every hard freeze. Soft/hard lockup panic paths also never
@@ -34,36 +35,39 @@
     "kernel.nmi_watchdog" = 0;
     "kernel.panic_on_oops" = 1; # Promote oops to panic — cheap, may help
     "kernel.panic" = 10; # Auto-reboot 10s after panic (so freezes self-recover)
-    # Disable io_uring — Lunar Lake freeze reports correlate with io_uring
-    # in 6.15+ kernels. Value 2 = disabled, no per-process override allowed.
-    "kernel.io_uring_disabled" = 2;
+    # io_uring re-enabled (2026-12-20): disabling it was a freeze guess from
+    # 6.15-era reports and breaks io_uring users (QEMU, newer Postgres, some
+    # Proton/wine builds). If hard freezes return on 7.3 + BIOS .114,
+    # re-enable this line BEFORE re-adding the C-state params below.
+    # "kernel.io_uring_disabled" = 2;
     "fs.file-max" = 2097152;
-    "net.ipv4.tcp_fin_timeout" = 5; # Quick TCP port reuse for games
     "dev.i915.perf_stream_paranoid" = 0; # GPU perf counter access
   };
 
   # ══════════════════════════════════════════════════════════════
   # Kernel parameters
   # ══════════════════════════════════════════════════════════════
+  # Jovian's SteamOS cmdline (amdgpu.*, amd_iommu=off — Steam Deck only) is
+  # turned off via jovian.steamos.enableDefaultCmdlineConfig = false in
+  # gaming/default.nix; the generic bits of it are kept here instead.
   boot.kernelParams = [
     "audit=0"
     "log_buf_len=4M"
+    # TTM minimum page pool = 8 GiB (from Jovian's SteamOS cmdline; xe uses TTM too).
+    "ttm.pages_min=2097152"
     "transparent_hugepage=always" # Gaming performance
-    "mem_sleep_default=s2idle" # Meteor Lake uses S0ix (no S3)
+    "mem_sleep_default=s2idle" # Lunar Lake is S0ix-only (no S3)
     "usbcore.autosuspend=-1" # Disable USB autosuspend — prevents mice/keyboards from disconnecting when idle
     "split_lock_detect=warn" # Warn instead of panicking on kernel-space split locks
-    # Lunar Lake hard-freeze mitigation. Known unresolved PMC firmware bug on
-    # Core Ultra 200V series (BERT crash records traced to pmc_fw). Reported
-    # across NixOS/Arch/Fedora on ThinkPad X1 Carbon Gen 13, ASUS Zenbook S14,
-    # MSI Claw 8 AI+ — same silent hang signature (no panic, no SysRq).
-    # `max_cstate=1` did NOT help in those reports. `=0` fully disables
-    # intel_idle and falls back to acpi_idle — last cstate workaround before
-    # BIOS update / LTS kernel downgrade.
-    "intel_idle.max_cstate=0"
-    "processor.max_cstate=1"
-    # i915 panel self-refresh off — known Lunar Lake flicker/hang trigger.
-    # Harmless when xe (not i915) drives the GPU; guards against driver swap.
-    "i915.enable_psr=0"
+    # Lunar Lake hard-freeze mitigation — DISABLED 2026-12-20 (kernel 7.3.9 +
+    # BIOS E1T52IMS.114). Was: known PMC firmware bug on Core Ultra 200V
+    # (BERT records traced to pmc_fw; X1 Carbon Gen 13, Zenbook S14, Claw 8
+    # AI+). `intel_idle.max_cstate=0` forced acpi_idle — big battery/heat cost.
+    # If silent hard freezes return: first re-enable kernel.io_uring_disabled
+    # above, then these two. `intel_idle.max_cstate=2` is a middle ground but
+    # drains noticeably in s2idle.
+    # "intel_idle.max_cstate=0"
+    # "processor.max_cstate=1"
     # Apply panic policy at boot, before sysctl runs — covers early-boot oops too.
     "oops=panic"
     "panic=10"
@@ -89,22 +93,17 @@
   # iTCO_wdt removed — tested live, module loads but never binds on MSI Claw
   # (BIOS NoReboot lock or PCH doesn't expose TCO). systemd.watchdog.* settings
   # therefore had no /dev/watchdog to tick; also removed.
+  # hid-msi (Claw mode switch / M-keys / RGB, kernel 7.3+) autoloads by HID
+  # alias. xpad stays: the Claw's xinput mode binds to it.
   boot.kernelModules = [
     "hid_nintendo"
     "hid_playstation"
-    "xpad" # MSI Claw controller (Linux 6.12+)
-    "msi-wmi-platform" # MSI Claw platform driver
+    "xpad" # MSI Claw controller in xinput mode
+    "msi-wmi-platform" # MSI Claw platform driver (fan RPM only in mainline)
   ];
 
-  # ══════════════════════════════════════════════════════════════
-  # ZRAM swap (from CachyOS)
-  # ══════════════════════════════════════════════════════════════
-  zramSwap = {
-    enable = true;
-    priority = 100;
-    memoryPercent = 50;
-    algorithm = "zstd";
-  };
+  # ZRAM swap: provided by Jovian (jovian.steamos.enableZram) with the same
+  # values CachyOS uses (zstd, 50%, priority 100) — not repeated here.
 
   # ══════════════════════════════════════════════════════════════
   # Security limits — memlock for gaming/audio (from memlock.conf)
@@ -133,14 +132,17 @@
   };
 
   # ══════════════════════════════════════════════════════════════
-  # PipeWire min-quantum (from 10-min-quant.conf)
+  # PipeWire quantum (nix-gaming pipewireLowLatency module)
   # ══════════════════════════════════════════════════════════════
-
-  services.pipewire.extraConfig.pipewire."10-min-quant".text = ''
-    context.properties = {
-      default.clock.min-quantum = 256
-    }
-  '';
+  # Replaces CachyOS's 10-min-quant.conf (min-quantum 256). Quantum stays at
+  # 256, NOT nix-gaming's default 64: the Claw's HDA codec cuts out at small
+  # periods (see the headroom fix below). The module also applies the matching
+  # pipewire-pulse min.req/quantum. alsa.enable stays off (it forces S32LE,
+  # which HDMI/BT sinks may not support).
+  services.pipewire.lowLatency = {
+    enable = true;
+    quantum = 256;
+  };
 
   # ══════════════════════════════════════════════════════════════
   # MSI Claw audio fix — increased ALSA headroom (from msi-claw/wireplumber/alsa-card0.conf)
@@ -191,16 +193,16 @@
   # LED control udev rules (from 70-led-control.rules)
   # ══════════════════════════════════════════════════════════════
   services.udev.extraRules = ''
-    # LED color/brightness write access for user
+    # LED color/brightness write access for user. Attribute set matches the
+    # hid-msi `msi_claw:rgb:joystick_rings` LED (no `mode`/`profile` there —
+    # chown-ing those failed every boot).
     SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/brightness'"
     SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/effect'"
     SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/enabled'"
-    SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/mode'"
     SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/multi_intensity'"
-    SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/profile'"
     SUBSYSTEM=="leds", RUN+="${pkgs.coreutils}/bin/chown 1000:1000 '/sys/class/leds/%k/speed'"
 
-    # Controller support — uinput access for HHD controller emulation
+    # Controller support — uinput access for InputPlumber controller emulation
     KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
 
     # MSI Claw HID device access (vendor ID 0db0)

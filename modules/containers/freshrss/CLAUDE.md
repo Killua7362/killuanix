@@ -1,5 +1,14 @@
 # FreshRSS Container Module
 
+> **⚠️ Currently DISABLED (2026-12-20).** The `./freshrss` import and its
+> `freshrss_data` / `freshrss_extensions` volume declarations are commented out
+> in `modules/containers/default.nix` (volume data is kept by podman). While
+> it's off, Glance auto-hides the Home feeds panel and the
+> service-bridge tile shows "disabled" (both derived from whether the
+> `freshrss` quadlet exists). Re-enable by uncommenting the import + volumes;
+> the UI comes back on its own. Everything below describes
+> the module when enabled.
+
 Self-hosted RSS aggregator (Google Reader + Fever API compatible) reachable at
 http://localhost:8083. Single quadlet, SQLite-backed, with **declarative
 extensions / per-user prefs / OPML import** layered on top of the basic

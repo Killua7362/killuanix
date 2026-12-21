@@ -1,0 +1,65 @@
+diff --git a/src/axidev_osk/windows/overlay/always_on_top.py b/src/axidev_osk/windows/overlay/always_on_top.py
+index 55d8644..42e2de6 100644
+--- a/src/axidev_osk/windows/overlay/always_on_top.py
++++ b/src/axidev_osk/windows/overlay/always_on_top.py
+@@ -627,7 +627,42 @@ class AlwaysOnTopWindowController:
+             margins=self._layer_shell_margins,
+         )
+ 
++    def _dock_height(self) -> int | None:
++        """killua patch (dock.patch): docked height when this window is the docked keyboard, else None.
++
++        ``AXIDEV_OSK_DOCK=bottom`` docks the window titled ``AXIDEV_OSK_DOCK_TITLE``
++        (default ``axidev OSK``) full-width on the bottom edge with an exclusive
++        zone, like wvkbd. ``AXIDEV_OSK_DOCK_HEIGHT`` (logical px) fixes its
++        height; otherwise the window keeps its own height.
++        """
++
++        if os.environ.get("AXIDEV_OSK_DOCK", "") != "bottom":
++            return None
++        if self._window.windowTitle() != os.environ.get("AXIDEV_OSK_DOCK_TITLE", "axidev OSK"):
++            return None
++        try:
++            height = int(os.environ.get("AXIDEV_OSK_DOCK_HEIGHT", "0"))
++        except ValueError:
++            height = 0
++        return height if height > 0 else self._window.height()
++
+     def _sync_wayland_layer_shell_with(self, *, anchors: int, margins: QMargins) -> bool:
++        dock_height = self._dock_height()
++        if dock_height is not None:
++            screen_width = self._current_screen_geometry(for_layer_shell=True).width()
++            if self._window.height() != dock_height or self._window.width() != screen_width:
++                self._window.resize(screen_width, dock_height)
++            return apply_wayland_layer_shell(
++                self._window,
++                anchors=ANCHOR_BOTTOM | ANCHOR_LEFT | ANCHOR_RIGHT,
++                layer=LAYER_OVERLAY,
++                keyboard_interactivity=KEYBOARD_INTERACTIVITY_NONE,
++                activate_on_show=False,
++                wants_to_be_on_active_screen=True,
++                # Qt never goes below the content's minimum height: reserve what is really shown.
++                exclusion_zone=self._window.height(),
++                margins=QMargins(0, 0, 0, 0),
++            )
+         self._debug_log(
+             "apply-layer-shell",
+             anchors=anchors,
+@@ -647,6 +682,8 @@ class AlwaysOnTopWindowController:
+         )
+ 
+     def _move_layer_shell_by(self, dx: int, dy: int) -> None:
++        if self._dock_height() is not None:
++            return  # docked: fixed to the bottom edge
+         self._layer_shell_pending_move_x += dx
+         self._layer_shell_pending_move_y += dy
+         self._flush_layer_shell_move()
+@@ -686,6 +723,8 @@ class AlwaysOnTopWindowController:
+         update_wayland_layer_shell_margins(self._window, self._layer_shell_margins)
+ 
+     def _resize_layer_shell_by(self, dx: int, dy: int) -> None:
++        if self._dock_height() is not None:
++            return  # docked: height comes from AXIDEV_OSK_DOCK_HEIGHT
+         if not self._layer_shell_position_initialized:
+             self._initialize_layer_shell_position()
+ 

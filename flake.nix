@@ -4,7 +4,7 @@
       "https://hyprland.cachix.org"
       "https://vicinae.cachix.org"
       "https://nix-community.cachix.org"
-      "https://chaotic-nyx.cachix.org"
+      "https://nyx-cache.chaotic.cx/"
       "https://yazi.cachix.org"
       "https://cache.lantian.pub/lantian"
       "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
@@ -13,7 +13,7 @@
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-      "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
+      "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
       "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
@@ -293,6 +293,25 @@
       url = "github:Jovian-Experiments/Jovian-NixOS";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Declarative Decky plugins (`jovian.decky-loader.plugins` + pkgs.decky-plugins).
+    # Temporary standalone extraction of Jovian PR #500 — drop this input and
+    # its module import once the PR merges upstream (option names stay).
+    decky-plugins = {
+      url = "github:anna-oake/decky-plugins";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Only `nixosModules.pipewireLowLatency` is used (killua). Do NOT import
+    # `platformOptimizations` — it duplicates jovian.steamos.enableSysctlConfig.
+    nix-gaming = {
+      url = "github:fufexan/nix-gaming";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Declarative Steam launch options / compat tools / non-Steam shortcuts
+    # (Home Manager module, killua/home.nix).
+    steam-config-nix = {
+      url = "github:different-name/steam-config-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     pyproject-nix = {
       url = "github:pyproject-nix/pyproject.nix";
@@ -371,6 +390,8 @@
         ./killua/configuration.nix
         inputs.quadlet-nix.nixosModules.quadlet
         inputs.jovian.nixosModules.jovian
+        inputs.decky-plugins.nixosModules.default
+        inputs.nix-gaming.nixosModules.pipewireLowLatency
         inputs.determinate.nixosModules.default
         ({
           inputs,

@@ -3,7 +3,7 @@
 # render .mmd files directly while users preview/tweak them in-browser.
 {...}: {
   virtualisation.quadlet.containers.mermaid-live = {
-    autoStart = true;
+    autoStart = false; # start on demand from Glance (service-bridge tile)
 
     containerConfig = {
       image = "ghcr.io/mermaid-js/mermaid-live-editor:latest";

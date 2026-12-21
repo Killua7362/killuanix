@@ -1,0 +1,264 @@
+diff --git a/src/axidev_osk/components/button/widget.py b/src/axidev_osk/components/button/widget.py
+index d96c822..8554595 100644
+--- a/src/axidev_osk/components/button/widget.py
++++ b/src/axidev_osk/components/button/widget.py
+@@ -21,7 +21,7 @@ from PySide6.QtGui import (
+     QPen,
+     QRegion,
+ )
+-from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QWidget
++from PySide6.QtWidgets import QAbstractScrollArea, QPushButton, QStyle, QStyleOptionButton, QWidget
+ 
+ _TEXT_FLAGS = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextShowMnemonic
+ _SAMPLE_SIZE = 32
+@@ -35,6 +35,15 @@ _NOT_LEFT = Qt.MouseButton(Qt.MouseButton.AllButtons.value ^ Qt.MouseButton.Left
+ """Every mouse button but the left one; each presses the widget as the left one does, and ``pressed_with`` still names it."""
+ 
+ 
++# killua patch (touch-input.patch): multi-touch + space-bar trackpad.
++_TRACKPAD_START_PX = 16
++"""How far a press on a trackpad button must move before it stops being a key press."""
++_TRACKPAD_STEP_X_PX = 14
++_TRACKPAD_STEP_Y_PX = 28
++_SCROLL_START_PX = 10
++"""How far a touch on a button inside a scroll area moves before it scrolls instead of pressing."""
++
++
+ class Button(QPushButton):
+     """Application button that every mouse button presses.
+ 
+@@ -81,6 +90,132 @@ class Button(QPushButton):
+         self._hovered = False
+         self._pressed_with = "left"
+         self._label_min_px = 1
++        # killua patch: every button takes its own touch points, so several
++        # fingers hold several keys at once (Ctrl held while tapping C).
++        # Qt only synthesizes a mouse for the first finger otherwise.
++        self.setAttribute(Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
++        self._touch_start = None
++        self._touch_last = None
++        self._touch_scrolling = False
++        self._trackpad: Callable[[str], None] | None = None
++        self._track_origin = None
++        self._tracking = False
++
++    def set_trackpad(self, step: Callable[[str], None] | None) -> None:
++        """Make a drag on this button move the text cursor: ``step`` gets Left/Right/Up/Down per step.
++
++        A press that does not move far is still a normal press and release.
++        """
++
++        self._trackpad = step
++
++    def _press(self) -> None:
++        self._pressed_with = "left"
++        self.setDown(True)
++        self.pressed.emit()
++
++    def _release(self, click: bool) -> None:
++        self.setDown(False)
++        self.released.emit()
++        if click:
++            self.clicked.emit()
++
++    def _track_start(self, point) -> None:
++        self._track_origin = point
++        self._tracking = False
++        self.setDown(True)
++
++    def _track_move(self, point) -> None:
++        if self._track_origin is None or self._trackpad is None:
++            return
++        dx = point.x() - self._track_origin.x()
++        dy = point.y() - self._track_origin.y()
++        if not self._tracking:
++            if abs(dx) < _TRACKPAD_START_PX and abs(dy) < _TRACKPAD_START_PX:
++                return
++            self._tracking = True
++            self._track_origin = point
++            return
++        while abs(dx) >= _TRACKPAD_STEP_X_PX:
++            self._trackpad("Right" if dx > 0 else "Left")
++            shift = _TRACKPAD_STEP_X_PX if dx > 0 else -_TRACKPAD_STEP_X_PX
++            self._track_origin = self._track_origin.__class__(self._track_origin.x() + shift, self._track_origin.y())
++            dx -= shift
++        while abs(dy) >= _TRACKPAD_STEP_Y_PX:
++            self._trackpad("Down" if dy > 0 else "Up")
++            shift = _TRACKPAD_STEP_Y_PX if dy > 0 else -_TRACKPAD_STEP_Y_PX
++            self._track_origin = self._track_origin.__class__(self._track_origin.x(), self._track_origin.y() + shift)
++            dy -= shift
++
++    def _track_end(self) -> None:
++        tracked = self._tracking
++        self._track_origin = None
++        self._tracking = False
++        if tracked:
++            self.setDown(False)
++        else:
++            # It never moved: an ordinary press and release.
++            self._press()
++            self._release(True)
++
++    def _scroll_area(self) -> QAbstractScrollArea | None:
++        widget = self.parentWidget()
++        while widget is not None:
++            if isinstance(widget, QAbstractScrollArea):
++                return widget
++            widget = widget.parentWidget()
++        return None
++
++    def _touch_event(self, event) -> bool:
++        kind = event.type()
++        points = event.points()
++        point = points[0].position() if points else None
++        if kind == QEvent.Type.TouchBegin:
++            self._touch_start = point
++            self._touch_last = point
++            self._touch_scrolling = False
++            if self._trackpad is not None:
++                self._track_start(point)
++            else:
++                self._press()
++            event.accept()
++            return True
++        if kind == QEvent.Type.TouchUpdate:
++            if point is not None and self._touch_start is not None:
++                if self._trackpad is not None:
++                    self._track_move(point)
++                else:
++                    area = self._scroll_area()
++                    if area is not None:
++                        if not self._touch_scrolling and abs(point.y() - self._touch_start.y()) >= _SCROLL_START_PX:
++                            # Cancel the press without a release: buttons in scroll areas act on release.
++                            self._touch_scrolling = True
++                            self.setDown(False)
++                        if self._touch_scrolling and self._touch_last is not None:
++                            bar = area.verticalScrollBar()
++                            bar.setValue(bar.value() - round(point.y() - self._touch_last.y()))
++                self._touch_last = point
++            event.accept()
++            return True
++        if kind in (QEvent.Type.TouchEnd, QEvent.Type.TouchCancel):
++            cancelled = kind == QEvent.Type.TouchCancel
++            if self._trackpad is not None:
++                if cancelled:
++                    self._track_origin = None
++                    self._tracking = False
++                    self.setDown(False)
++                else:
++                    self._track_end()
++            elif self._touch_scrolling:
++                self.setDown(False)
++            elif self.isDown():
++                inside = point is not None and self.rect().contains(point.toPoint())
++                self._release(inside and not cancelled)
++            self._touch_start = self._touch_last = None
++            self._touch_scrolling = False
++            event.accept()
++            return True
++        return False
+ 
+     @property
+     def pressed_with(self) -> str:
+@@ -125,6 +260,13 @@ class Button(QPushButton):
+         # A new stylesheet or state property can change every border color.
+         if event.type() in (QEvent.Type.Polish, QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+             self._border_colors.clear()
++        if event.type() in (
++            QEvent.Type.TouchBegin,
++            QEvent.Type.TouchUpdate,
++            QEvent.Type.TouchEnd,
++            QEvent.Type.TouchCancel,
++        ):
++            return self._touch_event(event)
+         return super().event(event)
+ 
+     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt override
+@@ -307,6 +449,10 @@ class Button(QPushButton):
+     def mousePressEvent(self, event: QMouseEvent) -> None:
+         """Press with any mouse button, remembering which one."""
+ 
++        if self._trackpad is not None and event.button() == _LEFT:
++            self._track_start(event.position())
++            event.accept()
++            return
+         if not self.isDown():
+             self._pressed_with = mouse_button_name(event.button())
+         self._forward_mouse_event(event, super().mousePressEvent)
+@@ -314,11 +460,19 @@ class Button(QPushButton):
+     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+         """Preserve left-button drag semantics while another mouse button is held."""
+ 
++        if self._trackpad is not None and self._track_origin is not None:
++            self._track_move(event.position())
++            event.accept()
++            return
+         self._forward_mouse_event(event, super().mouseMoveEvent)
+ 
+     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+         """Release with the button that pressed."""
+ 
++        if self._trackpad is not None and self._track_origin is not None and event.button() == _LEFT:
++            self._track_end()
++            event.accept()
++            return
+         self._forward_mouse_event(event, super().mouseReleaseEvent)
+ 
+     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+diff --git a/src/axidev_osk/nodes/kinds.py b/src/axidev_osk/nodes/kinds.py
+index 5d4accc..3667016 100644
+--- a/src/axidev_osk/nodes/kinds.py
++++ b/src/axidev_osk/nodes/kinds.py
+@@ -9,6 +9,7 @@ its ``shape`` and ``anchor``, is a value like any other, so it may follow state.
+ from __future__ import annotations
+ 
+ import math
++import os
+ from dataclasses import dataclass
+ 
+ from PySide6.QtCore import Qt
+@@ -414,8 +415,28 @@ def _apply_visible(widget: QWidget, visible: bool) -> None:
+     # own window. Qt shows it with its parent once it is placed.
+ 
+ 
++# killua patch: buttons whose drag moves the text cursor (space bar by default).
++_TRACKPAD_NODES = frozenset(
++    name.strip()
++    for name in os.environ.get("AXIDEV_OSK_TRACKPAD_KEYS", "key:SPCE,key:Space").split(",")
++    if name.strip()
++)
++
++
++def _trackpad_tap(builder: NodeBuilder):
++    from ..runtime.decoding import validated_action
++    from ..runtime.engine_messages import KEYBOARD_TAP, decode_keyboard_tap
++
++    def step(key: str) -> None:
++        builder.act(validated_action(KEYBOARD_TAP, {"key": key}, decode_keyboard_tap))
++
++    return step
++
++
+ def _build_button(node: NodeConfig, builder: NodeBuilder) -> QWidget:
+     button = Button()
++    if node.id in _TRACKPAD_NODES:
++        button.set_trackpad(_trackpad_tap(builder))
+     button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+     button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+     button.pressed.connect(lambda: builder.emit(BUTTON_PRESSED, node.id, button=button.pressed_with))
+diff --git a/src/axidev_osk/nodes/registry.py b/src/axidev_osk/nodes/registry.py
+index 8e721ff..4e94697 100644
+--- a/src/axidev_osk/nodes/registry.py
++++ b/src/axidev_osk/nodes/registry.py
+@@ -195,6 +195,11 @@ class NodeBuilder:
+         unbinds.append(self._bindings.bind(node.values.decode, f"node:{node.id}", apply, fallback=node.values.initial))
+         return widget
+ 
++    def act(self, action) -> None:
++        """Post a runtime action straight from a widget (killua patch: trackpad arrow taps)."""
++
++        self._dispatcher.post(action)
++
+     def emit(self, event_name: str, node_id: str, **fields: DataValue) -> None:
+         """Post a node event; ``fields`` are what its record carries besides ``node``."""
+ 

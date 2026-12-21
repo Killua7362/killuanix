@@ -9,6 +9,7 @@ Drop-in folder for custom DankMaterialShell plugins and standalone QML widgets. 
 | `default.nix` | HM module. Installs `pkgs.kdePackages.qtdeclarative` (qmlls6 + Qt6 QML modules) and ships `home.activation.qmlWorkspaceImportTree` — a bash builder that synthesizes `~/.cache/qml-workspace/qs/<Module>/qmldir` from `${dms}/quickshell/`. Writes the Qt6 QML path to `~/.cache/qml-workspace/QT_QML_PATH` for `.envrc` to pick up. |
 | `.envrc` | direnv: exports `QML_IMPORT_PATH` = cache root + Qt6 QML dir, so `qmlls6 -E` finds `qs.*` and `QtQuick.*` imports. Loaded automatically when you `cd` into this folder (or any subdir) in a direnv-enabled shell. |
 | `leader-hud/` | DMS bar pill widget showing the active Hyprland leader submap. Wired into `programs.dank-material-shell.plugins.leaderHud.src` from `../hyprland/dms/default.nix`. Reads `~/.cache/leader-hud/{state,submaps.json}` written by `hyprland/leader.nix`. |
+| `osk-toggle/` | DMS bar pill (`oskToggle`, killua only via `../hyprland/dms/bar.nix`) toggling the Axidev OSK on-screen keyboard through `axidev-osk-ctl` (on PATH from `killua/home.nix`; see `killua/axidev-osk/CLAUDE.md`). Polls `axidev-osk-ctl status` every 1 s (`off`/`shown`/`hidden`) and colours the **icon glyph**: `Theme.primary` while shown, plain `Theme.surfaceText` when hidden or off. Polling (not click state) so hides via the keyboard's own `✕` show up. |
 
 ## Why the synthesized import tree
 

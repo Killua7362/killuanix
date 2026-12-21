@@ -294,6 +294,7 @@
             --proxy-server="socks5://127.0.0.1:1080" \
             --proxy-bypass-list="127.0.0.1" \
             --user-data-dir="$HOME/.config/teams-vpn-chrome" \
+            --class=google-chrome-sock \
             --no-first-run \
             --ignore-certificate-errors
         }
@@ -353,8 +354,7 @@
         }
 
         # Bare `zellij` attaches instead of spawning a fresh random-named session:
-        # 1 running session -> attach; several -> fzf pick; none -> hint, no create.
-        # Creating stays explicit: `zellij -s <name>` / `zellij attach -c <name>`.
+        # 1 running session -> attach; several -> fzf pick; none -> create new one.
         # Any args, or already inside zellij, -> passthrough. EXITED (resurrectable)
         # sessions don't count as existing.
         zellij() {
@@ -365,11 +365,7 @@
           running=( ''${(f)"$(command zellij list-sessions --no-formatting 2>/dev/null \
             | grep -v 'EXITED' | cut -d' ' -f1)"} )
           case ''${#running} in
-            0)
-              print -u2 "zellij: no running session (not creating one)."
-              print -u2 "  create:    zellij -s <name>   (or: zellij attach -c <name>)"
-              print -u2 "  resurrect: zellij attach <exited-name>   (list: zellij ls)"
-              return 1 ;;
+            0) command zellij ;;
             1) command zellij attach "''${running[1]}" ;;
             *)
               local pick

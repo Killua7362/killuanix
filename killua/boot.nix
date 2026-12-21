@@ -26,6 +26,14 @@
         halt
       }
     '';
+    # The firmware only ever launches \EFI\Microsoft\Boot\bootmgfw.efi, so that
+    # file (and the fallback bootx64.efi) are copies of GRUB. They must be
+    # refreshed on every install, or a GRUB upgrade leaves an old core loading
+    # new modules ("symbol 'grub_memcpy' not found").
+    extraInstallCommands = ''
+      ${pkgs.coreutils}/bin/cp -f /boot/EFI/NixOS-boot/grubx64.efi /boot/EFI/Microsoft/Boot/bootmgfw.efi
+      ${pkgs.coreutils}/bin/cp -f /boot/EFI/NixOS-boot/grubx64.efi /boot/EFI/Boot/bootx64.efi
+    '';
   };
   boot.loader.efi.canTouchEfiVariables = true;
 }

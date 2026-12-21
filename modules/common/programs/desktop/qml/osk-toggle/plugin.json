@@ -1,0 +1,11 @@
+{
+    "id": "oskToggle",
+    "name": "On-screen keyboard",
+    "description": "Bar pill toggling Axidev OSK; icon colour reflects shown / hidden / off",
+    "version": "1.0.0",
+    "author": "killua",
+    "icon": "keyboard",
+    "type": "widget",
+    "capabilities": ["dankbar-widget"],
+    "component": "./OskToggleWidget.qml"
+}

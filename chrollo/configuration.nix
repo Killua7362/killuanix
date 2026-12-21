@@ -173,6 +173,16 @@ in {
     # so nm-applet's network list doesn't go stale once connected. The NixOS
     # module auto-enables networking.wireless.iwd; saved NM profiles carry over.
     wifi.backend = "iwd";
+    # Container bridges/veths are owned by netavark (podman) and dockerd — keep
+    # NM's hands off them. NM otherwise "assumes" them as external connections;
+    # suspected cause of the 2026-12-20 boot where every podman/docker bridge came
+    # up with no IPv4 (container ports timed out, container DNS dead).
+    unmanaged = [
+      "interface-name:podman*"
+      "interface-name:docker*"
+      "interface-name:br-*"
+      "interface-name:veth*"
+    ];
   };
 
   # networking.nameservers = [
@@ -394,7 +404,7 @@ in {
         "https://hyprland.cachix.org"
         "https://vicinae.cachix.org"
         "https://nix-community.cachix.org"
-        "https://chaotic-nyx.cachix.org"
+        "https://nyx-cache.chaotic.cx/"
         "https://yazi.cachix.org"
         "https://cache.lantian.pub/lantian"
         "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
@@ -404,7 +414,7 @@ in {
         "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
         "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
+        "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
         "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
         "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
         "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="

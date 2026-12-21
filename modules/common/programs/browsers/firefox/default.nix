@@ -53,6 +53,162 @@
     "{36d78ab3-8f38-444a-baee-cb4a0cadbf98}" # YouTube Playlist Duration Calculator
   ];
 
+  # Extensions forced OFF on every Firefox start (unlike the one-shot seed
+  # above, re-enabling one in about:addons only lasts until the next restart).
+  # Enforced by `enforceDisabledScript`, an fx-autoconfig background module,
+  # not by the activation script: Firefox rewrites extensions.json on exit, so
+  # patching it during a switch is lost whenever Firefox is open.
+  enforcedDisabledExtensionIds = [
+    "{6e93c3e7-69c3-4ac6-a88d-873148baccdd}" # insta-viewer
+    "{9063c2e9-e07c-4c2c-9646-cfe7ca8d0498}" # Old Reddit Redirect
+    "{762f9885-5a13-4abd-9c77-433dcd38b8fd}" # Return YouTube Dislike
+  ];
+
+  # `.sys.mjs` files in the fx-autoconfig scripts dir (natsumi/scripts, per the
+  # chrome.manifest below) load once per app start as background modules.
+  enforceDisabledScript = pkgs.writeText "enforce-disabled-addons.sys.mjs" ''
+    // ==UserScript==
+    // @name           Enforce disabled add-ons (nix)
+    // @description    Disables add-ons listed in firefox/default.nix on every start
+    // ==/UserScript==
+    import { AddonManager } from "resource://gre/modules/AddonManager.sys.mjs";
+
+    const IDS = ${builtins.toJSON enforcedDisabledExtensionIds};
+
+    (async () => {
+      try {
+        await AddonManager.readyPromise;
+        const addons = await AddonManager.getAddonsByIDs(IDS);
+        for (const addon of addons) {
+          if (addon && !addon.userDisabled) {
+            await addon.disable();
+          }
+        }
+      } catch (e) {
+        console.error("enforce-disabled-addons:", e);
+      }
+    })();
+  '';
+
+  # nightTab (new-tab page) state, declarative. nightTab keeps everything in
+  # its moz-extension:// localStorage under the key "nightTab", in the same
+  # JSON shape as its own Export/Import backup file — so `nighttab.json` can
+  # be refreshed with nightTab's Settings -> Data -> Export.
+  # `nightTabSeedScript` (fx-autoconfig background module) writes it on Firefox
+  # start, but only when the file's hash differs from the last applied one
+  # (pref `nix.nighttab.appliedHash`): UI tweaks survive restarts until
+  # nighttab.json changes, then the file wins.
+  nightTabId = "{47bf427e-c83d-457d-9b3d-3db4118574bd}";
+  nightTabJson = builtins.toJSON (builtins.fromJSON (builtins.readFile ./nighttab.json));
+  nightTabSeedScript = pkgs.writeText "nighttab-seed.sys.mjs" ''
+    // ==UserScript==
+    // @name           nightTab declarative seed (nix)
+    // @description    Writes nighttab.json into nightTab's localStorage when it changed
+    // ==/UserScript==
+    import { AddonManager } from "resource://gre/modules/AddonManager.sys.mjs";
+
+    const ID = ${builtins.toJSON nightTabId};
+    const DATA = ${builtins.toJSON nightTabJson};
+    const HASH = ${builtins.toJSON (builtins.hashString "sha256" nightTabJson)};
+    const PREF = "nix.nighttab.appliedHash";
+
+    (async () => {
+      try {
+        if (Services.prefs.getStringPref(PREF, "") === HASH) return;
+        await AddonManager.readyPromise;
+        if (!(await AddonManager.getAddonByID(ID))) return;
+        const uuids = JSON.parse(Services.prefs.getStringPref("extensions.webextensions.uuids", "{}"));
+        const uuid = uuids[ID];
+        if (!uuid) return;
+        const principal = Services.scriptSecurityManager.createContentPrincipal(
+          Services.io.newURI(`moz-extension://''${uuid}/`), {});
+        const storage = Services.domStorageManager.createStorage(null, principal, principal, "");
+        storage.setItem("nightTab", DATA);
+        storage.setItem("nightTabStyle", JSON.parse(DATA).state.theme.style);
+        Services.prefs.setStringPref(PREF, HASH);
+        console.log("nighttab-seed: applied nighttab.json");
+      } catch (e) {
+        console.error("nighttab-seed:", e);
+      }
+    })();
+  '';
+
+  # Video Speed Controller: sites where the controller must NOT attach.
+  # Each entry is a plain substring matched against location.href. Don't use
+  # `/regex/` entries: VSC 0.6.3.3 hands them to `new RegExp()` with the
+  # slashes still attached, so they never match.
+  # Prime Video renders a black picture (audio keeps playing) when VSC hooks
+  # its DRM <video>, so both Prime front-ends are listed (`www.amazon.` covers
+  # every storefront: .com, .in, .co.uk, ...).
+  # The extension's own defaults (instagram, twitter, vine, imgur, teams)
+  # stay in storage and still apply; this list is added on top.
+  videoSpeedBlacklist = [
+    # DRM streaming: VSC hooking the encrypted <video> gives black video,
+    # stalls or player errors after seeking.
+    "primevideo.com"
+    "www.amazon."
+    "netflix.com"
+    "disneyplus.com"
+    "hotstar.com" # also matches jiohotstar.com
+    "hulu.com"
+    "play.max.com"
+    "peacocktv.com"
+    "paramountplus.com"
+    "tv.apple.com"
+    "sonyliv.com"
+    "zee5.com"
+    # Live streams: speeding up a live feed desyncs it from the live edge.
+    "twitch.tv"
+    "kick.com"
+    # Video calls: the overlay lands on participant tiles and the hotkeys
+    # (S/D/R/G/V) fire while typing in chat.
+    "meet.google.com"
+    "zoom.us"
+    "discord.com"
+    "web.whatsapp.com"
+    "app.slack.com"
+    # Short-form feeds, same reasoning as the built-in twitter entry.
+    "x.com"
+    "tiktok.com"
+  ];
+
+  # VSC only reads chrome.storage.sync (no storage.managed / policy hook), so
+  # the list is baked into the extension: the pinned AMO XPI is unpacked and
+  # inject.js appends `videoSpeedBlacklist` to whatever blacklist is stored,
+  # so UI edits in the options page still work on top of it. META-INF is
+  # dropped (the AMO signature would no longer match) — loads because
+  # `xpinstall.signatures.required = false` (Nightly). Installed via a file://
+  # install_url below. Storage (speeds, keybindings) survives the swap.
+  #
+  # Firefox's policy installer CANCELS an install whose manifest version equals
+  # the installed one ("versions are the same"), so the patched build must carry
+  # a strictly higher version than whatever is in the profile — otherwise the
+  # stock AMO 0.6.3.3 stays and the blacklist never applies. The manifest is
+  # rewritten to "0.6.3.<vscPatchRev>": BUMP vscPatchRev whenever
+  # `videoSpeedBlacklist` changes, or the new list won't be picked up.
+  vscPatchRev = 30;
+  videoSpeedXpi = pkgs.stdenvNoCC.mkDerivation {
+    pname = "videospeed-patched";
+    version = "0.6.3.${toString vscPatchRev}";
+    src = pkgs.fetchurl {
+      url = "https://addons.mozilla.org/firefox/downloads/file/3756025/videospeed-0.6.3.3.xpi";
+      hash = "sha256-3qIl81IN2Stas+8wUV83+9EnqhkcfrP6JUfS3q5SECo=";
+    };
+    nativeBuildInputs = [pkgs.unzip pkgs.zip pkgs.jq];
+    unpackPhase = "unzip -q $src -d ext";
+    buildPhase = ''
+      rm -rf ext/META-INF
+      jq --arg v "0.6.3.${toString vscPatchRev}" '.version = $v' ext/manifest.json > manifest.tmp
+      mv manifest.tmp ext/manifest.json
+      substituteInPlace ext/inject.js --replace-fail \
+        'tc.settings.blacklist = String(storage.blacklist);' \
+        'tc.settings.blacklist = String(storage.blacklist) + "\n" + ${builtins.toJSON (lib.concatStringsSep "\n" videoSpeedBlacklist)};'
+    '';
+    installPhase = ''
+      cd ext && zip -qrX $out .
+    '';
+  };
+
   mergedChrome = pkgs.runCommand "merged-firefox-chrome" {} ''
     mkdir -p $out
 
@@ -64,6 +220,9 @@
 
     # Make files writable
     chmod -R u+w $out
+
+    cp ${enforceDisabledScript} $out/natsumi/scripts/enforce-disabled-addons.sys.mjs
+    cp ${nightTabSeedScript} $out/natsumi/scripts/nighttab-seed.sys.mjs
 
     # Replace the manifest file
     cat > $out/utils/chrome.manifest << 'EOF'
@@ -90,6 +249,8 @@ in {
   };
 
   home.file.".mozilla/firefox/default/stylus-styles.json".source = ./stylus-styles.json;
+  # Same data as the seed script, reachable from nightTab's Import file picker.
+  home.file.".mozilla/firefox/default/nighttab-backup.json".source = ./nighttab.json;
 
   # One-shot seed of `userDisabled = true` for the extensions in
   # `initiallyDisabledExtensionIds`. Gated by a sentinel under the profile
@@ -318,7 +479,8 @@ in {
             (extension "audio-selector" "audioSelector@ctoinside.you")
             (extension "colorpicker" "jid1-kCS67LPIOiGf2Q@jetpack")
             (extension "song-id" "song-id@losnappas")
-            (extension "videospeed" "{7be2ba16-0f1e-4d93-9ebc-5164397477a9}")
+            # Patched local build with a declarative blacklist — see videoSpeedXpi.
+            (extensionUrl "file://${videoSpeedXpi}" "{7be2ba16-0f1e-4d93-9ebc-5164397477a9}")
             (extension "full_screen" "fullscreen@stefanvd.net")
             (extension "font-finder" "{a658a273-612e-489e-b4f1-5344e672f4f5}")
             (extension "youtube-playlist-duration-calc" "{36d78ab3-8f38-444a-baee-cb4a0cadbf98}")
@@ -326,7 +488,15 @@ in {
             (extensionUrl
               "https://addons.mozilla.org/firefox/downloads/file/3988716/insta_viewer-1.0.xpi"
               "{6e93c3e7-69c3-4ac6-a88d-873148baccdd}")
-          ];
+          ]
+          # Blocked: Firefox uninstalls these on start and refuses reinstall.
+          // listToAttrs (map (uuid: {
+              name = uuid;
+              value.installation_mode = "blocked";
+            }) [
+              "j@jplattel.nl" # third-party "Obsidian Clipper" (official clipper@obsidian.md stays)
+              "{e4a8a97b-f2ed-450b-b12d-ee082ba24781}" # Greasemonkey (Violentmonkey stays)
+            ]);
       # To add additional extensions, find it on addons.mozilla.org, find
       # the short ID in the url (like https://addons.mozilla.org/en-US/firefox/addon/!SHORT_ID!/)
       # Then, download the XPI by filling it in to the install_url template, unzip it,
@@ -364,18 +534,16 @@ in {
           dearrow
           firefox-color
           foxyproxy-standard
-          greasemonkey
+          # greasemonkey: dropped — Violentmonkey is the userscript manager;
+          # both active runs a script twice. Blocked in ExtensionSettings.
           keepa
           nighttab
           onetab
           react-devtools
           userchrome-toggle
           download-with-jdownloader
-          # Karakeep replaces linkding here. NUR (pkgs.nur.repos.rycee.firefox-addons)
-          # does not currently ship a karakeep extension package — install
-          # manually from https://addons.mozilla.org/en-US/firefox/addon/karakeep/
-          # or add to policies.ExtensionSettings below once you have the
-          # gecko UUID.
+          shortkeys
+          karakeep # pairs with the karakeep container (http://localhost:9090); API key set in the extension UI
         ];
 
         search = {
@@ -399,25 +567,26 @@ in {
                   ];
                 }
               ];
-              icon = "''${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
+              icon = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
               definedAliases = ["@np"];
             };
             "NixOS Wiki" = {
               urls = [
                 {
-                  template = "https://nixos.wiki/index.php?search={searchTerms}";
+                  # nixos.wiki is the old unofficial wiki (403s); wiki.nixos.org is official.
+                  template = "https://wiki.nixos.org/w/index.php?search={searchTerms}";
                 }
               ];
-              icon = "https://nixos.wiki/favicon.png";
+              icon = "https://wiki.nixos.org/favicon.ico";
               definedAliases = ["@nw"];
             };
             "Searx" = {
               urls = [
                 {
-                  template = "https://searx.aicampground.com/?q={searchTerms}";
+                  template = "https://searx.aicampground.com/search?q={searchTerms}";
                 }
               ];
-              icon = "https://nixos.wiki/favicon.png";
+              icon = "https://searx.aicampground.com/favicon.ico";
               definedAliases = ["@searx"];
             };
             "bing".metaData.hidden = true;
@@ -439,16 +608,46 @@ in {
           "2400" = {
             enable = true;
           };
-          "2600" = {
-            "2603".enable = true;
-          };
+          # Sections are off unless `enable = true`, and every subsection in an
+          # enabled section defaults ON. To get 2603 alone, enable the section
+          # and switch every other subsection off.
+          "2600" =
+            {
+              enable = true;
+              "2603".enable = true; # temp files opened with external apps -> tmp dir, deleted on exit
+            }
+            // lib.genAttrs [
+              "2606"
+              "2608"
+              "2615"
+              "2616"
+              "2619"
+              "2620"
+              "2624"
+              "2630"
+              "2635"
+              "2640"
+              "2651"
+              "2652"
+              "2653"
+              "2654"
+              "2660"
+              "2661"
+              "2662"
+            ] (_: {enable = false;});
           "2800" = {
             "2815".enable = false;
           };
           "4000" = {
             enable = true;
             "4002".enable = true;
-            "4002"."privacy.fingerprintingProtection.overrides".value = "+AllTargets,-CSSPrefersColorScheme";
+            # Per-pref enable is needed too: 4002 ships disabled in arkenfox, and
+            # setting `.value` alone does not emit it. Applies wherever FPP is
+            # active (private windows; normal windows only under ETP Strict).
+            "4002"."privacy.fingerprintingProtection.overrides" = {
+              enable = true;
+              value = "+AllTargets,-CSSPrefersColorScheme";
+            };
           };
           "4500" = {
             enable = false;
@@ -456,13 +655,6 @@ in {
             "4504".enable = false; # letter box
             "4510"."browser.display.use_system_colors".value = true; # sys color
             "4520".enable = false; # webgl
-          };
-        };
-        settings = {
-          fastfox.enable = true;
-          peskyfox = {
-            enable = true;
-            mozilla-ui.enable = false;
           };
         };
 
@@ -489,8 +681,6 @@ in {
           //// make the theme work properly
           user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
           user_pref("userChromeJS.enabled", true);  // Add this if missing
-          user_pref("browser.proton.places-tooltip.enabled", true);
-          user_pref("layout.css.moz-document.content.enabled", true);
           //// eliminate the blank white window during startup
           user_pref("browser.startup.blankWindow", false);
           user_pref("browser.startup.preXulSkeletonUI", false);
@@ -503,17 +693,11 @@ in {
           user_pref("ui.systemUsesDarkTheme", 1);
           // enable content dark mode
           user_pref("layout.css.prefers-color-scheme.content-override", 0);
-          //// avoid native styling
-          user_pref("browser.display.windows.non_native_menus", 1);
-          user_pref("widget.content.allow-gtk-dark-theme", true);
           // make sure the tab bar is in the titlebar on Linux
           user_pref("browser.tabs.inTitlebar", 1);
           ////
           // avoid custom menulist/select styling
           user_pref("dom.forms.select.customstyling", false);
-          // keep "all tabs" menu available at all times, useful for all tabs menu
-          // expansion pack
-          user_pref("browser.tabs.tabmanager.enabled", true);
           // disable urlbar result group labels since we don't use them
           user_pref("browser.urlbar.groupLabels.enabled", false);
           // allow urlbar result menu buttons without slowing down tabbing through results
@@ -525,7 +709,7 @@ in {
           //// Tooltip colors (only relevant if userChrome.ag.css somehow fails to apply,
           //// but doesn't hurt)
           user_pref("ui.infotext", "#FFFFFF");
-          user_pref("ui.infobackground", "#hsl(233, 36%, 11%)");
+          user_pref("ui.infobackground", "#121426"); // hsl(233, 36%, 11%)
           ////
 
           // ⚠️ REQUIRED on macOS
@@ -543,8 +727,6 @@ in {
           //// functionality oriented prefs
           user_pref("browser.shell.checkDefaultBrowser", false);
           user_pref("browser.startup.homepage_override.mstone", "ignore");
-          user_pref("browser.display.use_system_colors", false);
-          user_pref("browser.privatebrowsing.enable-new-indicator", false);
           user_pref("accessibility.mouse_focuses_formcontrol", 0);
           user_pref("browser.tabs.tabMinWidth", 90);
           user_pref("browser.urlbar.accessibility.tabToSearch.announceResults", false);
@@ -563,15 +745,11 @@ in {
           user_pref("full-screen-api.transition-duration.leave", "0 0");
           user_pref("full-screen-api.warning.delay", -1);
           user_pref("full-screen-api.warning.timeout", 0);
-          // whether to show content dialogs within tabs or above tabs
-          user_pref("prompts.contentPromptSubDialog", true);
           // when using the keyboard to navigate menus, skip past disabled items
           user_pref("ui.skipNavigatingDisabledMenuItem", 1);
           user_pref("ui.prefersReducedMotion", 0);
           // reduce the delay before showing submenus (e.g. View > Toolbars)
           user_pref("ui.submenuDelay", 100);
-          // the delay before a tooltip appears when hovering an element (default 300ms)
-          user_pref("ui.tooltipDelay", 300);
           // should pressing the Alt key alone focus the menu bar?
           user_pref("ui.key.menuAccessKeyFocuses", false);
           // reduce update frequency
@@ -616,38 +794,14 @@ in {
           user_pref("layout.css.font-visibility.resistFingerprinting", 3);
           ////
 
-          //// windows font settings - does nothing on macOS or linux
-          user_pref("gfx.font_rendering.cleartype_params.cleartype_level", 100);
-          user_pref("gfx.font_rendering.cleartype_params.force_gdi_classic_for_families", "");
-          user_pref("gfx.font_rendering.cleartype_params.force_gdi_classic_max_size", 6);
-          user_pref("gfx.font_rendering.cleartype_params.pixel_structure", 1);
-          user_pref("gfx.font_rendering.cleartype_params.rendering_mode", 5);
-          user_pref("gfx.font_rendering.directwrite.use_gdi_table_loading", false);
-          user_pref("userChromeJS.persistent_domcontent_callback", true);
-          ////
-
-          //// recommended userChrome... prefs created by the theme or scripts. there are
-          //// many more not included here, to allow a lot more customization. these are
-          //// just the ones I'm pretty certain 90% of users will want. see the prefs list
-          //// at https://github.com/aminomancer/uc.css.js
-          user_pref("userChrome.tabs.pinned-tabs.close-buttons.disabled", true);
-          user_pref("userChrome.urlbar-results.hide-help-button", true);
-          // add a drop shadow on menupopup and panel elements (e.g. context menus)
-          user_pref("userChrome.css.menupopup-shadows", true);
-          //// these are more subjective prefs, but they're important ones
-          //// display the all tabs menu in reverse order (newer tabs on top, like history)
-          // user_pref("userChrome.tabs.all-tabs-menu.reverse-order", true);
-          // turn bookmarks on the toolbar into small square buttons with no text labels
-          // user_pref("userChrome.bookmarks-toolbar.icons-only", false);
-          // replace UI font with SF Pro, the system font for macOS.
-          // recommended for all operating systems, but not required.
-          // must have the fonts installed. check the repo's readme for more details.
-          // user_pref("userChrome.css.mac-ui-fonts", true);
-          // custom wikipedia dark mode theme
-          // user_pref("userChrome.css.wikipedia.dark-theme-enabled", true);
 
           // natsumi browser
           user_pref("natsumi.theme.disable-translucency", true);
+          // Natsumi is pinned via fetchGit above; its in-browser updater
+          // compares feed releasedAt vs a stale prefs.js last-update timestamp
+          // (not the version) and nags even when up to date. It also can't
+          // write into the nix-store chrome dir. Bump the rev instead.
+          user_pref("natsumi.updater.disabled", true);
 
           user_pref("general.config.obscure_value", 0);
           user_pref("general.config.filename", "config.js");

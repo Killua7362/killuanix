@@ -8,6 +8,21 @@
 # `homepage = true` puts the entry on glance's Home-page tile widget (no
 # buttons). Every entry — homepage or not — appears on the Containers page
 # with start/stop/restart buttons.
+#
+# "disabled" status is derived, not declared: service-bridge/default.nix marks
+# a systemd entry disabled when no quadlet container / systemd service /
+# socket of that name exists in the config (its module import is commented
+# out). Such tiles stay visible with an amber "disabled" pill, no probe runs,
+# the buttons are hidden and the bridge refuses actions. Re-enabling the
+# module flips it back automatically. Set `disabled = true` by hand only to
+# force it for a unit that IS defined.
+#
+# `docker = { project; service; }` (instead of `unit`) points an entry at a
+# docker-compose service — e.g. the Boeing stack brought up by `just up` in
+# ~/Documents/Boeing/modernization. The bridge finds its container(s) via the
+# com.docker.compose.{project,service} labels, so it works whichever compose
+# file created them; start/stop/restart map to `docker start|stop|restart`.
+# "Start" only works once the container exists (run `just up` once first).
 {
   services = [
     # ── Home page hero services ────────────────────────────────────
@@ -64,13 +79,101 @@
       icon = "si:portainer";
       allowInsecure = true;
     }
-    # Cronicle disabled (modules/containers/default.nix)
-    # {
-    #   name = "Cronicle";
-    #   unit = "cronicle.service";
-    #   url = "http://localhost:3012";
-    #   icon = "si:clockify";
-    # }
+    {
+      name = "Cronicle";
+      unit = "cronicle.service";
+      url = "http://localhost:3012";
+      icon = "si:clockify";
+    }
+    # ── Matrix stack (shows "disabled" while ./matrix import is commented out)
+    {
+      name = "Synapse";
+      unit = "synapse.service";
+      url = "http://localhost:8008/health";
+      icon = "si:matrix";
+    }
+    {
+      name = "Element";
+      unit = "element-web.service";
+      url = "http://localhost:8009";
+      icon = "si:element";
+    }
+    {
+      name = "Matrix Postgres";
+      unit = "matrix-postgres.service";
+      url = null;
+      icon = "si:postgresql";
+    }
+    {
+      name = "mautrix-telegram";
+      unit = "mautrix-telegram.service";
+      url = null;
+      icon = "si:telegram";
+    }
+    {
+      name = "mautrix-whatsapp";
+      unit = "mautrix-whatsapp.service";
+      url = null;
+      icon = "si:whatsapp";
+    }
+    {
+      name = "mautrix-instagram";
+      unit = "mautrix-meta-instagram.service";
+      url = null;
+      icon = "si:instagram";
+    }
+    {
+      name = "mautrix-messenger";
+      unit = "mautrix-meta-messenger.service";
+      url = null;
+      icon = "si:messenger";
+    }
+    # ── Boeing local-dev infra — docker compose project `boeing` (`just up`)
+    {
+      name = "Boeing Mongo";
+      docker = {
+        project = "boeing";
+        service = "mongo";
+      };
+      url = null;
+      icon = "si:mongodb";
+    }
+    {
+      name = "Boeing Mongo Express";
+      docker = {
+        project = "boeing";
+        service = "mongo-express";
+      };
+      url = "http://localhost:8181";
+      icon = "si:mongodb";
+    }
+    {
+      name = "Boeing Redis";
+      docker = {
+        project = "boeing";
+        service = "redis";
+      };
+      url = null;
+      icon = "si:redis";
+    }
+    {
+      name = "Boeing Redis Commander";
+      docker = {
+        project = "boeing";
+        service = "redis-commander";
+      };
+      url = "http://localhost:8281";
+      icon = "si:redis";
+    }
+    {
+      name = "Boeing Postgres";
+      docker = {
+        project = "boeing";
+        service = "postgres";
+      };
+      url = null;
+      icon = "si:postgresql";
+    }
     {
       name = "LiteLLM";
       unit = "litellm.service";

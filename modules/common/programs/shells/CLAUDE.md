@@ -36,7 +36,7 @@ Zsh-only:
 - `chrome-socks` -- launches Chrome through the SOCKS proxy.
 - `opencode` -- runs opencode in a rootless podman container with bind mounts.
 - `ta`/`td` -- tmux attach/kill wrappers (needed as functions for argument passing).
-- `zellij` -- wrapper so bare `zellij` (no args, not already inside zellij) **attaches instead of creating**: 1 running session → `zellij attach <it>`; several → fzf picker; none → prints a hint and returns 1 without creating. EXITED (resurrectable) sessions are ignored. Creation stays explicit (`zellij -s <name>`, `zellij attach -c <name>`); any args pass straight through to `command zellij`. Not mirrored in fish (disabled).
+- `zellij` -- wrapper so bare `zellij` (no args, not already inside zellij) **attaches when a session exists**: 1 running session → `zellij attach <it>`; several → fzf picker; none → creates a new (auto-named) session via plain `command zellij`. EXITED (resurrectable) sessions are ignored (don't count as existing). Any args pass straight through to `command zellij`. Not mirrored in fish (disabled).
 - `zboot` -- boots three zellij sessions in parallel (`killuanix` in `~/killuanix`, `bdsi` + `mod` in `~`) and foreground-attaches to `killuanix`. Background sessions spawn detached via `script -qfc` because zellij refuses to run without a tty; `&!` disowns them. Idempotent: skips creation if `zellij list-sessions -s` already lists the name.
 
 ## Zsh Details

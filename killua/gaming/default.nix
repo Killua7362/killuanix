@@ -41,7 +41,7 @@
     runtimeInputs = [pkgs.systemd pkgs.coreutils];
     text = ''
       export DEFAULT_SESSION="${defaultSession}"
-      export GAMESCOPE_BIN=${pkgs.gamescope-session}/bin/start-gamescope-session
+      export GAMESCOPE_BIN=${pkgs.jovianPackages.gamescope-session}/bin/start-gamescope-session
       export PLASMA_BIN=${pkgs.kdePackages.plasma-workspace}/bin/startplasma-wayland
       export UWSM_BIN=${lib.getExe config.programs.uwsm.package}
       exec bash ${./scripts/session-dispatch.sh}
@@ -90,11 +90,51 @@
     '';
   };
 in {
+  imports = [./decky.nix];
+
   # ── Steam ──
   programs.steam = {
     enable = true;
     remotePlay.openFirewall = true;
+    # Extra Proton builds, selectable per game in Steam → Compatibility.
+    # proton-cachyos comes from chaotic-nyx (x86_64-v3 build; Lunar Lake has
+    # AVX2 but no AVX-512) and is substituted from nyx-cache.chaotic.cx.
+    extraCompatPackages = [
+      pkgs.proton-ge-bin
+      inputs.chaotic.packages.${pkgs.stdenv.hostPlatform.system}.proton-cachyos-bin_x86_64_v3
+    ];
   };
+
+  # ── extest (Steam Input cursor/keyboard emulation on Wayland) ──
+  # Steam Input's desktop/"mouse" emulation emits X11 XTest events, which do
+  # nothing for native Wayland apps under Hyprland/Plasma. extest LD_PRELOADs
+  # into Steam and turns them into uinput events (Arch: lib32-extest).
+  # Not using `programs.steam.extest.enable`: it only preloads the 64-bit
+  # build, while the Steam client binary is still 32-bit — preload both;
+  # ld.so skips the wrong-ELF-class one with a harmless warning. Overrides
+  # Jovian's package (it sets programs.steam.package without mkDefault).
+  programs.steam.package = lib.mkForce (pkgs.jovianPackages.steam.override {
+    extraEnv.LD_PRELOAD = "${pkgs.pkgsi686Linux.extest}/lib/libextest.so ${pkgs.extest}/lib/libextest.so";
+  });
+
+  # Jovian's SteamOS kernel cmdline is Steam Deck (AMD) specific —
+  # amdgpu.lockup_timeout, amd_iommu=off — and duplicated audit=0 /
+  # log_buf_len. Off; the generic parts live in ../handheld-tweaks.nix.
+  jovian.steamos.enableDefaultCmdlineConfig = false;
+
+  # ── InputPlumber (required by steamos-manager; enabled by Jovian) ──
+  # Jovian pins its own older build (0.78.0 as of 2026-12). 0.85+ is needed
+  # for the hid-msi Claw features (M-keys macro mode, Guide via WMI, rumble
+  # gain, dinput). Bump `version` + both hashes together; rebuild with
+  # lib.fakeHash to get the new cargoHash.
+  services.inputplumber.package = lib.mkForce (pkgs.inputplumber.overrideAttrs (_: old: {
+    version = "0.86.1";
+    src = old.src.override {
+      tag = "v0.86.1";
+      hash = "sha256-zfNaKH9gv9J5ZRDt+aqELiLbiURq2xLqsVBUVVlQtqw=";
+    };
+    cargoHash = "sha256-fhh6h7t5WRG+J0bdW2fzw1GIIdHn3SwpL4bNlCZBHE0=";
+  }));
 
   # ── Jovian Steam UI ──
   jovian.steam = {
@@ -137,17 +177,21 @@ in {
     wantedBy = ["graphical-session.target"];
   };
 
-  xdg.portal.configPackages = lib.mkDefault [pkgs.gamescope-session];
+  xdg.portal.configPackages = lib.mkDefault [pkgs.jovianPackages.gamescope-session];
 
   # ── Override steamos-session-select ──
+  # Jovian scopes its packages under `jovianPackages`, so override inside the
+  # scope — its steam fhsenv picks jovian-stubs from there.
   nixpkgs.overlays = [
     (final: prev: {
-      jovian-stubs = prev.jovian-stubs.overrideAttrs (old: {
-        buildCommand =
-          old.buildCommand
-          + ''
-            rm -f $out/bin/steamos-session-select
-          '';
+      jovianPackages = prev.jovianPackages.overrideScope (jfinal: jprev: {
+        jovian-stubs = jprev.jovian-stubs.overrideAttrs (old: {
+          buildCommand =
+            old.buildCommand
+            + ''
+              rm -f $out/bin/steamos-session-select
+            '';
+        });
       });
     })
   ];
@@ -165,10 +209,28 @@ in {
   };
 
   # ── Environment ──
+  # (DECKY_USER/DECKY_USER_HOME dropped — the Jovian decky-loader service in
+  # ./decky.nix sets its own UNPRIVILEGED_USER/PATH.)
   environment.sessionVariables = {
-    DECKY_USER = "killua";
-    DECKY_USER_HOME = "/home/killua";
     QT_QUICK_CONTROLS_STYLE = "org.kde.desktop";
+  };
+
+  # ── Lossless Scaling frame generation (lsfg-vk) ──
+  # Implicit Vulkan layer, inert until configured (lsfg-vk-ui or
+  # ~/.config/lsfg-vk/conf.toml). Needs Lossless Scaling owned + installed on
+  # Steam (it reads Lossless.dll). Via hardware.graphics so it lands in
+  # /run/opengl-driver, which Steam's pressure-vessel runtime imports.
+  hardware.graphics.extraPackages = [pkgs.lsfg-vk];
+
+  # ── Game streaming host (Sunshine) ──
+  # Not autostarted (battery): `systemctl --user start sunshine`, web UI on
+  # https://localhost:47990. capSysAdmin is needed for KMS capture under
+  # gamescope/Hyprland.
+  services.sunshine = {
+    enable = true;
+    autoStart = false;
+    capSysAdmin = true;
+    openFirewall = true;
   };
 
   # ── Packages ──
@@ -177,6 +239,9 @@ in {
     protonup-qt
     lutris
     heroic
+    umu-launcher # Proton outside Steam (`umu-run`)
+    steam-rom-manager # add emulator ROMs (RetroDECK) to Steam with artwork
+    lsfg-vk-ui
     session-switch
     steamos-session-select-override
     return-to-gaming

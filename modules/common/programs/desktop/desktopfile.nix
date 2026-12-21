@@ -20,6 +20,7 @@
         --proxy-server="socks5://127.0.0.1:1080" \
         --proxy-bypass-list="127.0.0.1" \
         --user-data-dir="$HOME/.config/teams-vpn-chrome" \
+        --class=google-chrome-sock \
         --no-first-run \
         --ignore-certificate-errors \
         "$@"
@@ -29,6 +30,10 @@
     type = "Application";
     categories = ["Network" "WebBrowser"];
     mimeType = ["x-scheme-handler/google-chrome"];
+    # Distinct WM class / Wayland app_id (set by --class above). Without it
+    # both Chromes report `google-chrome`, so vicinae treats plain Chrome as
+    # "already running" and focuses the SOCKS window instead of launching.
+    settings.StartupWMClass = "google-chrome-sock";
   };
 
   # nwg-displays — override the upstream launcher (same id shadows the package

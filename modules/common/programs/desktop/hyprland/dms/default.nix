@@ -179,6 +179,14 @@
     enable = true;
     src = ../../qml/leader-hud;
   };
+  # On-screen keyboard (Axidev OSK) toggle — bar pill placed on killua only
+  # (bar.nix), driven by `axidev-osk-ctl` (killua/axidev-osk/). Icon glyph is
+  # primary while shown, plain otherwise. Custom plugin because dankActions
+  # hardcodes its icon colour.
+  programs.dank-material-shell.plugins.oskToggle = {
+    enable = true;
+    src = ../../qml/osk-toggle;
+  };
 
   # Upstream community/first-party plugins now come from the dms-plugin-registry
   # homeModule (flake input `dms-plugin-registry`), which registers every plugin
@@ -192,19 +200,6 @@
       # uwsm widget removed — its uuctl action now lives on the Super+U keybind
       # (hyprland/lua/keybinds.lua).
       variants = [
-        {
-          icon = "⌨️";
-          displayText = "";
-          displayCommand = "";
-          clickCommand = "sh ${config.home.homeDirectory}/killuanix/DotFiles/scripts/v1/wvkbd-toggle.sh";
-          middleClickCommand = "";
-          rightClickCommand = "";
-          updateInterval = 0;
-          showIcon = true;
-          showText = true;
-          id = "variant_wvkbd";
-          name = "On screen keyboard";
-        }
         # Colemak <-> QWERTY toggle for chrollo's keyd-remapped internal keyboard.
         # `kbd-layout` is a NixOS package defined in chrollo/configuration.nix
         # (absent on other hosts — the pill is only placed on chrollo, bar.nix).

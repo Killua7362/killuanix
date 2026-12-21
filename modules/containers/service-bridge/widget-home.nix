@@ -6,6 +6,7 @@
 #   up    → positive (green)
 #   down  → subdue (gray)
 #   error → negative (red)
+#   disabled → amber, tile dimmed (module turned off in nix config)
 #
 # Icon resolution: simpleicons CDN for `si:` prefix; dashboard-icons (homarr)
 # for `di:`. Glance's native `si:foo` parser does the same thing internally;
@@ -22,6 +23,8 @@
     .sb-pill.up    { background: hsla(140, 60%, 55%, 0.18); color: hsl(140, 60%, 65%); }
     .sb-pill.down  { background: hsla(220, 10%, 50%, 0.18); color: hsl(220, 10%, 70%); }
     .sb-pill.error { background: hsla(0, 70%, 60%, 0.22); color: hsl(0, 70%, 70%); }
+    .sb-pill.disabled { background: hsla(35, 85%, 55%, 0.18); color: hsl(35, 85%, 65%); }
+    .sb-tile[data-status="disabled"] { opacity: 0.6; }
   </style>
   <div class="sb-grid">
   {{ range .JSON.Array "" }}
@@ -43,6 +46,7 @@
   //   up    → open the web UI (or nothing if the service has no url)
   //   down  → confirm, then POST start to the bridge; never open the dead page
   //   error → running but not answering yet; offer to open anyway
+  //   disabled → module is off in the nix config; explain, never start
   window.sbOpen = function (el, ev) {
     var d = el.dataset;
     if (d.status === "up") {
@@ -50,6 +54,10 @@
       ev.preventDefault(); return false;    // running, no web UI → nothing to open
     }
     ev.preventDefault();
+    if (d.status === "disabled") {
+      alert(d.name + " is disabled in the nix config (module import commented out). Re-enable it there and rebuild.");
+      return false;
+    }
     if (d.status === "error") {
       if (d.url && confirm(d.name + " is running but its page isn't responding yet. Open it anyway?")) {
         window.open(d.url, "_blank");

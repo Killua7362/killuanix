@@ -2,12 +2,14 @@
 
 > **⚠️ Currently DISABLED.** The `./matrix` import (and its quadlet volumes +
 > `matrix-net` network) is commented out in `modules/containers/default.nix`, so
-> nothing here builds or runs, and the stack is absent from the Glance
-> service-bridge catalogue. These files are kept intact; re-enable by
+> nothing here builds or runs; its 7 Glance service-bridge tiles stay listed
+> and show "disabled" automatically (service-bridge derives that from the
+> units not being defined). These files are kept intact; re-enable by
 > uncommenting the import + volumes + network in `modules/containers/default.nix`,
 > plus the matrix sops declarations in `modules/common/sops-system.nix`
 > (commented out 2026-12-19; keys remain in `secrets/personal.yaml`) and rename
-> `post-install/steps/25-matrix.sh.disabled` back to `.sh`.
+> `post-install/steps/25-matrix.sh.disabled` back to `.sh`. The tiles go
+> live again on their own.
 
 Private Matrix hub with Telegram / WhatsApp / Instagram / Messenger bridged into one client. Federation disabled. Reaches the world only through `tailscale serve` on the user's tailnet — no public HTTPS, no `.well-known`.
 

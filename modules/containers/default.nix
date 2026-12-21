@@ -1,7 +1,11 @@
 {...}: {
+  # Commenting an import out is the whole off-switch: service-bridge marks the
+  # Glance tile "disabled" and glance.nix hides dependent UI (search box,
+  # feeds panel) whenever the unit is no longer defined. Uncommenting
+  # brings all of it back — no flags to flip.
   imports = [
     ./portainer.nix
-    ./searxng.nix
+    # ./searxng.nix  # disabled 2026-12-20 — Glance tile auto-shows "disabled" while commented out (also hides the Home search box)
     ./litellm.nix
     ./icloud-drive
     ./excalidraw.nix
@@ -9,15 +13,16 @@
     ./glance.nix
     ./karakeep.nix
     ./speedtest-tracker.nix
-    ./rss-bridge.nix
-    ./freshrss
+    # ./rss-bridge.nix  # disabled 2026-12-20 — Glance tile auto-shows "disabled" while commented out
+    # ./freshrss  # disabled 2026-12-20 — Glance tile auto-shows "disabled" while commented out (also hides the Home feeds panel); re-enable volumes below too
     # ./cronicle  # disabled 2026-12-19 — re-enable by uncommenting this + the cronicle volumes below.
     ./boeing
     # ./matrix  # Matrix/Synapse/Element/mautrix stack disabled — not built or run.
     #           # Re-enable by uncommenting this + the matrix volumes/network below.
     ./service-bridge
     ./cliphist-viewer
-    ./cockpit.nix
+    # ./cockpit.nix  # Cockpit disabled (2026-12-20) — Glance service-bridge tiles cover
+    #                # start/stop. Re-enable: uncomment this.
   ];
 
   # ── quadlet-nix: Rootful container orchestration ──
@@ -29,9 +34,10 @@
       portainer_data.volumeConfig = {};
       karakeep_data.volumeConfig = {};
       karakeep_meili_data.volumeConfig = {};
-      freshrss_data.volumeConfig = {};
-      freshrss_extensions.volumeConfig = {};
-      rss_bridge_cache.volumeConfig = {};
+      # ── freshrss + rss-bridge disabled (see imports above); podman keeps the volume data ──
+      # freshrss_data.volumeConfig = {};
+      # freshrss_extensions.volumeConfig = {};
+      # rss_bridge_cache.volumeConfig = {};
       speedtest_data.volumeConfig = {};
       # ── cronicle disabled (see ./cronicle import above) ──
       # cronicle_data.volumeConfig = {};

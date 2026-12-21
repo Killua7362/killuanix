@@ -121,13 +121,14 @@ comes from `flake.nix` `extraSpecialArgs` (`"chrollo"` / `"killua"`; unset →
 per-host widget differences are done by building `rightWidgets` with
 `lib.optionals (hostName == "…") [ … ]` rather than a second `barConfigs`.
 
-Per-host widgets: the **wvkbd on-screen-keyboard toggle**
-(`dankActions:variant_wvkbd`), included on **killua only** (handheld, no physical
-keyboard). Its wiring spans three places: the `dankActions` variant + its
-`clickCommand` in `default.nix`, the `wvkbd` package in `killua/home.nix`, and
-`DotFiles/scripts/wvkbd-toggle.sh` (starts `wvkbd-mobintl --hidden`, toggles
-visibility with `kill -34`/SIGRTMIN — nixpkgs `wvkbd` ships **only**
-`wvkbd-mobintl`, not `wvkbd-deskintl`).
+Per-host widgets: the **on-screen-keyboard toggle** (`oskToggle`, custom
+plugin in `../../qml/osk-toggle/`), included on **killua only** (handheld, no
+physical keyboard). It drives **Axidev OSK** through `axidev-osk-ctl`
+(`toggle` on click, `status` polled for the icon colour); package, config and
+ctl script live in `killua/axidev-osk/` (replaced wvkbd on 2026-12-21). It's a
+custom plugin rather than a dankActions variant because dankActions hardcodes
+its icon colour (`Theme.surfaceText`) and its `icon` must be a Material
+Symbols name — emoji render blank.
 
 **chrollo only: Colemak ↔ QWERTY pill** (`dankActions:variant_kbdlayout`).
 Colemak on chrollo is **not** an xkb layout — it's a `keyd` remap of the

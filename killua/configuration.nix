@@ -14,6 +14,7 @@
     ./hhd.nix
     ./gaming
     ./wifi-fix.nix
+    ./power.nix
     ./boot.nix
     # ./bluez5-ldac-pin.nix  # disabled — main nixpkgs now ships pipewire 1.6.3 via `nix flake update`; re-enable if LDAC/mSBC regress on a future bump
     inputs.sops-nix.nixosModules.sops
@@ -25,11 +26,13 @@
     ../modules/nixos/droidcam.nix
   ];
 
-  # ── CachyOS BORE kernel, LTO + x86_64-v3 microarch ──
+  # ── CachyOS "deckify" kernel ──
   # MSI Claw 8 AI+ is Intel Lunar Lake (Core Ultra Series 2 / Xe2). Lunar Lake
   # supports x86_64-v3 baseline (AVX2/BMI/FMA) but NOT AVX512, so -v4/-zen4
+  # variants are out.
   # CachyOS "deckify" edition (Steam Deck / handheld tuned: full PREEMPT,
-  # HZ=300, low-latency). Re-adopted 2026-08-10 after the nix-cachyos-kernel
+  # HZ=1000, low-latency). 7.3+ ships `hid-msi` (Claw gamepad mode / M-keys /
+  # RGB, used by InputPlumber). Re-adopted 2026-08-10 after the nix-cachyos-kernel
   # bump to d3fe12a: the current upstream deckify config (CachyOS 972d31fe) has
   # `# CONFIG_CMDLINE_BOOL is not set` — i.e. NO baked-in kernel command line,
   # unlike the older rev that embedded amd_iommu=off / amdgpu.* and froze this
@@ -83,6 +86,16 @@
   # so nm-applet's network list doesn't go stale once connected. The NixOS
   # module auto-enables networking.wireless.iwd; saved NM profiles carry over.
   networking.networkmanager.wifi.backend = "iwd";
+  # Container bridges/veths are owned by netavark (podman) and dockerd — keep
+  # NM's hands off them. NM otherwise "assumes" them as external connections;
+  # suspected cause of the 2026-12-20 boot where every podman/docker bridge came
+  # up with no IPv4 (container ports timed out, container DNS dead).
+  networking.networkmanager.unmanaged = [
+    "interface-name:podman*"
+    "interface-name:docker*"
+    "interface-name:br-*"
+    "interface-name:veth*"
+  ];
 
   # ── Locale / Timezone ──
   time.timeZone = "Asia/Kolkata";
@@ -217,19 +230,25 @@
   };
 
   # ── Scheduler: scx_lavd (latency-aware, optimized for handhelds) ──
-  services.scx = {
+  # services.scx was removed upstream; scx-loader is the replacement (D-Bus
+  # daemon, switch at runtime with `scxctl`).
+  services.scx-loader = {
     enable = true;
-    scheduler = "scx_lavd";
+    config.default_sched = "scx_lavd";
   };
+  # Jovian's steam module ships its own `scx.service` (scx_lavd with SteamOS
+  # flags). Two sched_ext loaders race for the single BPF scheduler slot —
+  # keep scx-loader (runs in every session, not just gamescope).
+  systemd.services.scx.enable = lib.mkForce false;
 
   # ── Flatpak ──
   services.flatpak.enable = true;
 
   # ── Thermal / Power management ──
-  services.thermald.enable = true;
+  # See ./power.nix (thermald off, RAPL TDP tool, charge limit).
   # NOTE: powertop removed — it aggressively enables USB autosuspend which
-  # kills mice/keyboards when idle. thermald + scx_lavd handle power fine.
-  services.earlyoom.enable = true;
+  # kills mice/keyboards when idle.
+  # earlyoom comes from Jovian (jovian.steamos.enableEarlyOOM, SteamOS args).
 
   # ── SSH ──
   services.openssh = {
@@ -341,6 +360,8 @@
       # Allow non-root users to use the substituters declared in flake.nix's
       # nixConfig (otherwise the daemon silently drops them and rebuilds from
       # source — e.g. yt-dlp pulling in deno from chaotic-nyx).
+      # (nix-gaming cache not added: only its pipewireLowLatency module is
+      # used, which builds nothing.)
       trusted-users = ["root" "@wheel"];
       # Mirror flake.nix nixConfig at the daemon level so every user gets the
       # caches without --accept-flake-config and without trusted-user gating.
@@ -349,7 +370,7 @@
         "https://hyprland.cachix.org"
         "https://vicinae.cachix.org"
         "https://nix-community.cachix.org"
-        "https://chaotic-nyx.cachix.org"
+        "https://nyx-cache.chaotic.cx/" # chaotic-nyx (moved off cachix after the 2025-12 archive/revival)
         "https://yazi.cachix.org"
         "https://cache.lantian.pub/lantian"
         "https://nix-cache.duxlabs.dev" # DMS (dms-shell from the dms flake's own nixpkgs)
@@ -359,7 +380,7 @@
         "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
         "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "chaotic-nyx.cachix.org-1:HfnXSw4pj95iI/n17rIDy40agHj12WfF+Gqk6SonIT8="
+        "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
         "yazi.cachix.org-1:Dcdz63NZKfvUCbDGngQDAZq6kOroIrFoyO064uvLh8k="
         "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
         "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="

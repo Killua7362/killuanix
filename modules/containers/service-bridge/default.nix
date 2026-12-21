@@ -1,5 +1,6 @@
 # service-bridge — tiny FastAPI daemon that gives Glance widgets a tri-state
-# view (up/down/error) of the quadlet container fleet, start/stop/restart
+# view (up/down/error) of the quadlet container fleet (plus docker-compose
+# services, matched by compose labels), start/stop/restart
 # control buttons, and a Home-page feeds iframe backed by the FreshRSS
 # Greader API (categories → tabs). See ./services.nix for the unit allowlist
 # and ./bridge.py for the HTTP surface.
@@ -14,11 +15,35 @@
 # password tolerated: feeds endpoints return [] and the widget shows "Error".
 {
   pkgs,
+  lib,
   config,
   ...
 }: let
   sopsPath = name: config.sops.secrets.${name}.path;
-  catalogue = import ./services.nix;
+  # A systemd entry is shown as "disabled" when nothing in the config defines
+  # its unit — i.e. its module import is commented out. Checked against quadlet
+  # containers, systemd services and sockets (cockpit is socket-activated), so
+  # re-enabling a module brings the tile back to live status automatically.
+  # An explicit `disabled` in services.nix still wins.
+  unitDefined = unit: let
+    n = lib.removeSuffix ".service" unit;
+  in
+    config.virtualisation.quadlet.containers ? ${n}
+    || config.systemd.services ? ${n}
+    || config.systemd.sockets ? ${n};
+  rawCatalogue = import ./services.nix;
+  catalogue =
+    rawCatalogue
+    // {
+      services =
+        map (
+          s:
+            if s ? unit && !(s ? disabled)
+            then s // {disabled = !(unitDefined s.unit);}
+            else s
+        )
+        rawCatalogue.services;
+    };
 
   servicesJson = pkgs.writeText "service-bridge-services.json" (builtins.toJSON catalogue);
 
@@ -72,10 +97,17 @@ in {
       "service-bridge-env.service"
     ];
     requires = ["service-bridge-env.service"];
+    # `docker` CLI for compose-backed entries (`docker = {...}` in
+    # services.nix, e.g. the Boeing `just up` stack). Absent if docker is off;
+    # those entries then just read "down" and refuse actions.
+    path = lib.optional config.virtualisation.docker.enable config.virtualisation.docker.package;
 
     environment = {
       SERVICE_BRIDGE_CONFIG = "/etc/service-bridge/services.json";
       SERVICE_BRIDGE_CORS_ORIGIN = "http://localhost:8880";
+      # ProtectHome hides /root; point the docker CLI at a (missing, fine)
+      # config dir so it doesn't warn about ~/.docker on every call.
+      DOCKER_CONFIG = "/run/service-bridge/docker";
     };
 
     serviceConfig = {

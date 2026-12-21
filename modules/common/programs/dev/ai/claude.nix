@@ -271,7 +271,7 @@
 
   overlayClaude = pkgs.writeShellApplication {
     name = "claude";
-    runtimeInputs = [pkgs.coreutils pkgs.findutils pkgs.inotify-tools];
+    runtimeInputs = [pkgs.coreutils pkgs.findutils pkgs.inotify-tools pkgs.procps];
     text = ''
       src="$HOME/.claude"
 
@@ -321,10 +321,15 @@
               install -m 0600 "$state_dir/.credentials.json" \
                 "$HOME/.claude/.credentials.json" 2>/dev/null || true
             done
-        ) &
+        ) </dev/null >/dev/null 2>&1 &
+        # stdio detached from the tty: a surviving watcher must never hold
+        # the pty open (terminal `exit` would hang waiting for it).
         creds_watcher_pid=$!
         trap '
           if [ -n "''${creds_watcher_pid:-}" ]; then
+            # Killing the subshell alone orphans its pipeline children
+            # (inotifywait + while-loop) — kill them first.
+            pkill -P "$creds_watcher_pid" 2>/dev/null || true
             kill "$creds_watcher_pid" 2>/dev/null || true
             wait "$creds_watcher_pid" 2>/dev/null || true
           fi
@@ -792,6 +797,7 @@ in {
       # ── Always-on local resources (keep in sync with the vault dirs) ──
       skillNames = [
         # "memory-load"
+        "editor-pad" # nvim pads in a zellij split (DotFiles/scripts/personal/claude-pad)
       ];
       commandFiles = [
         # "save-chat.md"
