@@ -20,7 +20,7 @@
   # for this model; the generic ACPI `charge_control_end_threshold` file is
   # exposed but read back 0 on BIOS 10D. If the battery still charges past
   # this after the BIOS update, the firmware ignores it — drop the block.
-  chargeLimit = 80;
+  chargeLimit = 100;
 
   claw-tdp = pkgs.writeShellApplication {
     name = "claw-tdp";

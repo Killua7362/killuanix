@@ -374,6 +374,62 @@
           esac
         }
 
+        # Auto zellij tab names: "#<tab no> <cmd> . <folder>", e.g.
+        # "#1 claude . sh-binmgmt-api". zellij 0.46's tab-bar shows the focused
+        # pane's terminal title for unnamed tabs (Claude Code conversation
+        # topics, full cwd paths) with no length limit, and neither tab-bar
+        # nor zjstatus can truncate. Naming the tab explicitly overrides that.
+        # preexec sets <cmd> to the command being run; precmd resets it to
+        # "zsh" at the prompt. Renames *this pane's* tab (by tab_id, so a
+        # background pane never renames the focused tab); skips the call when
+        # the name is unchanged. Whole name capped at _zj_tab_max (29 = width
+        # of a "qa-release/1.0.0 branch merge" tab, which the user picked as
+        # the right size): <cmd> is capped at _zj_tab_cmd_max first, then
+        # <folder> gets whatever is left (trailing "…"). Manual renames last
+        # until the next command/prompt in that tab.
+        if [[ -n "$ZELLIJ" ]]; then
+          typeset -gi _zj_tab_max=29 _zj_tab_cmd_max=12
+          _zj_tab_cap() { # <str> <max>
+            if (( ''${#1} > $2 )); then print -r -- "''${1[1,$2-1]}…"; else print -r -- "$1"; fi
+          }
+          _zj_tab_name() { # <cmd> <tab position, 0-based>
+            local dir=''${PWD:t}
+            [[ $PWD == $HOME ]] && dir='~'
+            [[ $PWD == / ]] && dir='/'
+            local cmd=$(_zj_tab_cap "$1" $_zj_tab_cmd_max)
+            local head="#$(( $2 + 1 )) $cmd . "
+            local budget=$(( _zj_tab_max - ''${#head} ))
+            (( budget < 2 )) && budget=2
+            print -r -- "$head$(_zj_tab_cap "$dir" $budget)"
+          }
+          _zj_tab_set() { # <cmd>
+            local cmd=$1
+            {
+              local tid pos cur
+              IFS=$'\t' read -r tid pos cur < <(command zellij action list-panes --tab --json 2>/dev/null \
+                | jq -r --argjson p "$ZELLIJ_PANE_ID" \
+                    '.[] | select(.is_plugin == false and .id == $p) | [.tab_id, .tab_position, .tab_name] | @tsv' 2>/dev/null)
+              [[ -n $tid ]] || return
+              local name=$(_zj_tab_name "$cmd" "$pos")
+              [[ $name == "$cur" ]] || command zellij action rename-tab --tab-id "$tid" "$name" 2>/dev/null
+            } &!
+          }
+          _zj_tab_preexec() {
+            # first real word of the typed line: skip VAR=val and wrappers
+            local -a w=(''${(z)1})
+            local c
+            for c in $w; do
+              [[ $c == *=* || $c == (sudo|env|time|nice|nohup|exec|command|builtin|noglob) ]] && continue
+              break
+            done
+            _zj_tab_set "''${''${c:t}:-zsh}"
+          }
+          _zj_tab_precmd() { _zj_tab_set zsh; }
+          autoload -Uz add-zsh-hook
+          add-zsh-hook preexec _zj_tab_preexec
+          add-zsh-hook precmd _zj_tab_precmd
+        fi
+
         # Boot three zellij sessions in parallel, attach to killuanix.
         # bdsi + mod spawn detached via `script` (zellij needs a tty).
         zboot() {

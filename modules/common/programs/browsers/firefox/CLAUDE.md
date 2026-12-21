@@ -112,7 +112,7 @@ Default search is Google. Custom engines defined: Nix Packages (`@np`, local nix
 
 The default profile enables Arkenfox with selective section overrides. arkenfox-nixos semantics: a **section** emits nothing unless `enable = true`; inside an enabled section every **subsection** defaults on; each **pref** defaults to arkenfox's own active/commented state, so setting `.value` on a pref arkenfox ships commented out does nothing without `enable = true` on that pref.
 
-- **0000/0100** -- about:config warning off; startup page and new tab page re-enabled
+- **0000/0100** -- about:config warning off; `browser.startup.page = 3` (restore previous session on every launch, incl. a normal manual quit); new tab page re-enabled. `extraConfig` adds `browser.sessionstore.max_resumed_crashes = -1` so an unclean exit (reboot/crash) auto-restores instead of showing the `about:sessionrestore` page. The Glance homepage (`browser.startup.homepage`) now only appears for new windows / Home button
 - **0300** -- quiet Fox (disable update checks, telemetry)
 - **2400** -- DOM/API restrictions
 - **2600** -- 2603 only (temp files opened with external apps go to tmp, deleted on exit); every other 2600 subsection is switched off via `lib.genAttrs`

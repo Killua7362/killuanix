@@ -11,7 +11,7 @@ Handheld NixOS system config on Jovian-NixOS + CachyOS `deckify` kernel (7.3.x).
 | `boot.nix` | GRUB (EFI) + Windows chainload entry |
 | `intel-gpu.nix` | xe in initrd, VA-API/QSV/OpenCL, Intel env vars, X11 panel rotation |
 | `handheld-tweaks.nix` | CachyOS-Handheld port: sysctl, kernel params, HID modules, memlock, logind, PipeWire quantum (nix-gaming `pipewireLowLatency`, quantum 256), WirePlumber headroom, LED/HID udev, Plasma handheld defaults |
-| `power.nix` | thermald off, `claw-tdp` RAPL tool, charge limit (80 %), post-resume fixups |
+| `power.nix` | thermald off, `claw-tdp` RAPL tool, charge limit (100 % = effectively off), post-resume fixups |
 | `scripts/claw-tdp.sh` | PL1/PL2/Tau via `intel-rapl:0` MSR zone; presets, `reset`, `resume-fix` |
 | `wifi-fix.nix` | D3cold off for the Wi-Fi + module unload/reload around suspend |
 | `hhd.nix` | Handheld Daemon — **kept disabled** (conflicts with InputPlumber → EBUSY freeze) |
@@ -40,7 +40,7 @@ C-state limits (`intel_idle.max_cstate=0`, `processor.max_cstate=1`) and `kernel
 ## Gotchas
 
 - Wi-Fi D3cold rule used the discrete BE200 ID `0x272b` and never matched; fixed to `0xa840`. Reload services kept until confirmed unnecessary.
-- `charge_control_end_threshold` reads `0` on BIOS `10D`; if charging ignores 80 % after the BIOS update, the firmware doesn't honour it.
+- `charge_control_end_threshold` reads `0` on BIOS `10D`; if charging ignores a sub-100 % `chargeLimit` after the BIOS update, the firmware doesn't honour it.
 - Decky plugin dir is a store symlink — install plugins in `gaming/decky.nix`, not Decky's store. `decky-plugins` flake input is temporary (Jovian PR #500).
 - InputPlumber bump: change `version`, `src` hash and `cargoHash` together (use `lib.fakeHash` to get the cargo hash).
 - `proton-cachyos-bin_x86_64_v3` (chaotic) — attr was renamed from `proton-cachyos_x86_64_v3`.

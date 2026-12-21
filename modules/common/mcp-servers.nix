@@ -205,10 +205,10 @@
 
   # DeusData/codebase-memory-mcp — persistent Tree-sitter code-intelligence
   # knowledge graph (call chains / blast-radius / structural search, ~99% fewer
-  # tokens than grep). NOT defined here: it needs the **UI-enabled** release
-  # binary (the npm package ships WITHOUT the embedded UI). Defined instead in
-  # programs/dev/ai/codebase-memory-mcp.nix — a serena-style wrapper that execs
-  # the ~/.local/bin/codebase-memory-mcp UI build (installed per upstream
-  # install.sh --ui) with `--ui=true`. Server name stays `codebase-memory-mcp`
-  # (upstream skills reference it). Opt in via claude-kit.nix:mcp = [...].
+  # tokens than grep). NOT defined here: it's a pinned upstream release binary
+  # (static linux-portable tarball, UI embedded) that needs `pkgs` in scope.
+  # Defined instead in programs/dev/ai/codebase-memory-mcp.nix — package +
+  # serena-style wrapper that runs it with `--ui=true`. Server name stays
+  # `codebase-memory-mcp` (upstream skills reference it). Opt in via
+  # claude-kit.nix:mcp = [...].
 }

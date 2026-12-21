@@ -177,10 +177,11 @@ in {
       # never reaching the driver, until iwd restarts (2026-12-21, two boots).
       device."wifi.iwd.autoconnect" = false;
     };
-    # iwd instead of wpa_supplicant: rescans far more eagerly while associated,
-    # so nm-applet's network list doesn't go stale once connected. The NixOS
-    # module auto-enables networking.wireless.iwd; saved NM profiles carry over.
-    wifi.backend = "iwd";
+    # iwd backend DISABLED (2026-12-21): on chrollo NM+iwd failed every connect
+    # ("secrets required but not provided" -> "profile is not compatible with the
+    # device"), even with fresh nmcli profiles. Back to the default wpa_supplicant.
+    # (iwd rescans more eagerly while associated — killua still runs it fine.)
+    # wifi.backend = "iwd";
     # Container bridges/veths are owned by netavark (podman) and dockerd — keep
     # NM's hands off them. NM otherwise "assumes" them as external connections;
     # suspected cause of the 2026-12-20 boot where every podman/docker bridge came

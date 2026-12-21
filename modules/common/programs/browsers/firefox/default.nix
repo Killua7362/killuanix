@@ -599,7 +599,7 @@ in {
           "0000".enable = true;
           "0100" = {
             enable = true;
-            "0102"."browser.startup.page".value = 1;
+            "0102"."browser.startup.page".value = 3; # 3 = restore previous session
             "0104"."browser.newtabpage.enabled".value = true;
           };
           "0300" = {
@@ -661,10 +661,16 @@ in {
         extraConfig = ''
           user_pref("userChromeJS.persistent_domcontent_callback", true);
 
-          //// start-up homepage — self-hosted dashboard container
-          //// (modules/containers/glance.nix). browser.startup.page is already
-          //// 1 via arkenfox 0102, so the browser opens this on launch.
+          //// homepage — self-hosted dashboard container (modules/containers/glance.nix).
+          //// browser.startup.page = 3 (arkenfox 0102) restores the last session on
+          //// launch instead, so this only shows for new windows / the Home button.
           user_pref("browser.startup.homepage", "http://localhost:8880");
+
+          //// session restore: always restore silently, never show about:sessionrestore.
+          //// -1 disables the "Restore Session" page that otherwise appears after an
+          //// unclean exit (reboot/crash) when crashes > max or the session is >6h old.
+          user_pref("browser.sessionstore.resume_from_crash", true);
+          user_pref("browser.sessionstore.max_resumed_crashes", -1);
 
           ////// ⚠️ REQUIRED PREFS
 
