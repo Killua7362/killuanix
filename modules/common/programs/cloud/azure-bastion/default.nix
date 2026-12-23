@@ -4,7 +4,7 @@
 # used against the bastion tunnels. The bastion helper scripts themselves are
 # NOT built here — they live in the DotFiles submodule under
 # `DotFiles/scripts/boeing/`, fronted by a single `bastion` dispatcher on PATH
-# (`bastion ssh|sql|login|pg|cosmos|logs`). They read secrets from ONE env file at
+# (`bastion ssh|sql|login|pg|logs`). They read secrets from ONE env file at
 # `~/.config/azure-bastion.env` (override `$BASTION_ENV_FILE`) so they run on
 # any Linux. This module's nix-specific jobs:
 #   1. put their runtime deps (az, proxychains, ssh) on PATH, and
@@ -30,7 +30,7 @@ in {
     home.packages = [
       azCli
       pkgs.proxychains-ng # bastion SOCKS routing (BASTION_SSH_VIA_SOCKS=1)
-      pkgs.openssh # bastion sql/pg/cosmos: ssh -L over the bastion tunnel
+      pkgs.openssh # bastion sql/pg: ssh -L over the bastion tunnel
       pkgs.jq # bastion logs: ARM / Log Analytics JSON
       pkgs.curl # bastion logs --stream: Container Apps logstream endpoint
       # sqldeveloper
@@ -57,8 +57,6 @@ in {
         AZURE_PG_DB_USER=${config.sops.placeholder."azure/pg_db_user"}
         AZURE_PG_DB_PASS=${config.sops.placeholder."azure/pg_db_pass"}
         AZURE_PG_VNET_URL=${config.sops.placeholder."azure/pg_vnet_url"}
-        AZURE_COSMOS_AUTH_KEY=${config.sops.placeholder."azure/cosmos_auth_key"}
-        AZURE_COSMOS_VNET_URL=${config.sops.placeholder."azure/cosmos_vnet_url"}
         AZURE_DA_SSH_PASSWORD=${config.sops.placeholder."azure/da_ssh_password"}
       '';
       path = "${config.home.homeDirectory}/.config/azure-bastion.env";

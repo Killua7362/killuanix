@@ -98,8 +98,8 @@ def default_userid() -> str:
 # ---- Bastion (Azure DB tunnels) -------------------------------------------
 #
 # The second window drives `bastion all` (DotFiles/scripts/boeing) which opens
-# one az bastion tunnel + one ssh -N carrying three -L forwards (Oracle/PG/
-# Cosmos). Tools it shells out to (az, ssh, sshpass, proxychains4, coreutils)
+# one az bastion tunnel + one ssh -N carrying the -L forwards (Oracle/PG).
+# Tools it shells out to (az, ssh, sshpass, proxychains4, coreutils)
 # are put on PATH via @bastiontools@ (lib.makeBinPath, substituted at build).
 _BASTION_TOOLS = os.environ.get("BOEINGVPN_BASTION_TOOLS") or "@bastiontools@"
 if _BASTION_TOOLS.startswith("@"):
@@ -109,7 +109,7 @@ HOME = os.environ.get("HOME", str(Path.home()))
 
 # Where `bastion all` binds each forward locally — must match the LOCAL_*_PORT
 # defaults in DotFiles/scripts/boeing/bastion.d/bastion-all.
-BASTION_LOCAL_PORTS = {"oracle": 1521, "pg": 5433, "cosmos": 8443}
+BASTION_LOCAL_PORTS = {"oracle": 1521, "pg": 5433}
 
 # Path to the `bastion` dispatcher (a DotFiles script, not a nix binary).
 def bastion_bin() -> str:
@@ -158,11 +158,6 @@ def bastion_creds() -> dict:
             "user": g("AZURE_PG_DB_USER"),
             "password": g("AZURE_PG_DB_PASS"),
             "url": g("AZURE_PG_VNET_URL"),
-        },
-        "cosmos": {
-            "local": f"127.0.0.1:{BASTION_LOCAL_PORTS['cosmos']}",
-            "auth_key": g("AZURE_COSMOS_AUTH_KEY"),
-            "url": g("AZURE_COSMOS_VNET_URL"),
         },
     }
 

@@ -99,7 +99,7 @@
       dmenu
       foot
       gcr_3 # `gcr` alias removed upstream; old alias pointed at 3.x
-      hyprpolkitagent
+      # hyprpolkitagent  # disabled 2026-12-22: DMS ships its own polkit agent (see hyprland/lua/execs.lua)
       networkmanagerapplet
       postman
       google-chrome

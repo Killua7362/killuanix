@@ -19,7 +19,6 @@
     ./libreoffice-mcp-launcher.nix
     ./oracle-sqlcl-mcp.nix
     ./postgres-mcp.nix
-    ./cosmos-mcp.nix
     ./gitlab-mcp.nix
     ./serena-mcp.nix
     ./codebase-memory-mcp.nix

@@ -5,7 +5,7 @@ Home Manager module that installs `azure-cli` (with the `ssh` + `bastion` extens
 The bastion helper scripts themselves **are not built by nix**. They live in the DotFiles submodule under `DotFiles/scripts/boeing/`, fronted by a single **`bastion` dispatcher** on PATH:
 
 ```
-bastion ssh <dev|prod|migrate>   bastion sql   bastion pg   bastion cosmos   bastion login
+bastion ssh <dev|prod|migrate>   bastion sql   bastion pg   bastion login
 bastion logs <app terms...> [-n N] [-s 1h] [--errors] [-g pat] [--system] [--stream]
 ```
 
@@ -26,7 +26,6 @@ The scripts fronted by `bastion` (in `DotFiles/scripts/boeing/bastion.d/`):
 | `ssh` | `bastion-ssh` | VM SSH. Three args: `dev` (stage 1-6 + role table), `prod` (service-account VM table), `migrate` (flat VM `bdce-migrationvm-dev-eastus-vm`). Sub/bastion: `prod` → prod, else dev. |
 | `sql` | `bastion-sql` | Oracle DB tunnel (dev). `az network bastion tunnel` → jump VM → `ssh -L 1521`. Stage switch via Oracle SERVICE_NAME (`beastg1..beastg6`) in the client, not the tunnel. |
 | `pg` | `bastion-pg` | Postgres twin of `sql` (`ssh -L` the Azure PG host). Target overridable via `PGHOST`/`PGPORT`/`LOCAL_PG_PORT`. |
-| `cosmos` | `bastion-cosmos` | Cosmos gateway tunnel (`ssh -L :443`, forces gateway mode). Needs a `/etc/hosts` entry for SNI — see the script's banner. |
 | `logs` | `bastion-logs` | Azure **Container Apps** logs for any app in any env (dev/qa/uat) — see below. No secrets. |
 | `login` | `bastion-login` | Refreshes the `az` token through the boeingvpn-ui SOCKS tunnel (device-code) so Conditional Access sees a Boeing source IP. Use on AADSTS53003. No secrets. |
 
@@ -36,16 +35,16 @@ The scripts source `$BASTION_ENV_FILE` (default `~/.config/azure-bastion.env`) a
 
 | Env var | sops key (`modules/common/sops.nix`) | Used by |
 |---|---|---|
-| `AZURE_BASTION_USERNAME` | `azure/bastion_username` | ssh, sql, pg, cosmos |
-| `AZURE_DEV_SUBSCRIPTION_ID` | `azure/dev_subscription_id` | ssh, sql, pg, cosmos |
+| `AZURE_BASTION_USERNAME` | `azure/bastion_username` | ssh, sql, pg |
+| `AZURE_DEV_SUBSCRIPTION_ID` | `azure/dev_subscription_id` | ssh, sql, pg |
 | `AZURE_PROD_SUBSCRIPTION_ID` | `azure/prod_subscription_id` | ssh (prod) |
-| `AZURE_BASTION_SUBSCRIPTION_ID` | `azure/bastion_subscription_id` | ssh, sql, pg, cosmos |
+| `AZURE_BASTION_SUBSCRIPTION_ID` | `azure/bastion_subscription_id` | ssh, sql, pg |
 | `AZURE_ORACLE_HOST` / `_PORT` / `AZURE_ORACLE_USERNAME` | `azure/oracle_host` / `_port` / `_username` | sql |
 | `AZURE_ORACLE_PASSWORD` | `azure/oracle_password` | `oracle-sqlcl-seed` |
 
 `login` uses none (hardcoded tenant + proxychains only). `AZURE_ORACLE_PASSWORD` feeds `oracle-sqlcl-seed` (`DotFiles/scripts/boeing/`), which seeds SQLcl saved connections `beastg1`, `beastg3`, `beastg6` (default list) non-interactively for the `oracle-sqlcl` MCP server — SQLcl's `~/.dbtools/connections.json` wallets the password (machine-keyed), so it can't be `sops.templates`-rendered directly; the seeder is the sops path. Run it once per host after `bastion sql` is up (`connect -save` opens a live session).
 
-**Postgres/Cosmos MCP creds are deliberately NOT in this env file.** Those servers (`../../dev/ai/{postgres,cosmos}-mcp.nix`) connect as **read-only** principals distinct from bastion's full-access creds — Postgres via a GRANT-restricted role `azure/pg_ro_{user,pass}`, Cosmos via the account's read-only key `azure/cosmos_ro_key` — each rendered into its own `sops.templates` env file (`pg-mcp.env` / `cosmos-mcp.env`). bastion's own `azure/pg_db_*` + `azure/cosmos_auth_key` stay full-access for interactive `bastion pg` / `bastion cosmos` work.
+**Postgres MCP creds are deliberately NOT in this env file.** That server (`../../dev/ai/postgres-mcp.nix`) connects as a **read-only** GRANT-restricted role `azure/pg_ro_{user,pass}`, distinct from bastion's full-access creds, rendered into its own `sops.templates` env file (`pg-mcp.env`). bastion's own `azure/pg_db_*` stay full-access for interactive `bastion pg` work.
 
 On nix: edit the underlying secrets (`sops secrets/personal.yaml`, `azure:` block), then `nix_switch` re-renders the env file. On other Linux: `cp bastion.d/azure-bastion.env.example ~/.config/azure-bastion.env`, `chmod 600`, fill in.
 
@@ -104,4 +103,4 @@ Not in `modules/cross-platform/default.nix` — macnix/archnix don't get azure-c
 
 ## Jump VM resolution (stage rebuild, Nov 2026)
 
-Stages were rebuilt under new naming (`bdsi-stg{NN}-<role>-vm` in `bdsi-stgapplication{NN}-eastus-rg`); legacy `bdsi-stage02..05-*` VMs are kept but **deallocated** — a bastion tunnel to them opens, then ssh hangs to `ConnectTimeout`. `_lib.sh` `resolve_jump_vm` (sql/pg/cosmos/all) and `pick_running_vm` (ssh dev) do one batched `az vm get-instance-view --ids` (~3s) and pick the first *running* VM, new naming before legacy; default stage order `6 1 5 2 3 4`. Overrides: `BASTION_SQL_JUMP_STAGE=<1-6>`, `BASTION_JUMP_VM_ID=<resource id>`. From the new stg subnets Postgres (dev/qa/uat) works, but the legacy Oracle DB `bdsi-stage-db-01-vm` (10.55.46.132) is NSG-blocked; the legacy DB subnet `snet-bdsi-stagedb-01` also carries a deny-all `bdsi-networkstage-emergency` NSG. The new Oracle is `bdsi-stage-db-02-vm` (10.55.46.180:1521) hosting only `beastg1` + `beastg6` (`beastg2-5` → ORA-12514); the `CORE` user works on `beastg6`. Point `azure/oracle_{host,username,password}` in sops at it.
+Stages were rebuilt under new naming (`bdsi-stg{NN}-<role>-vm` in `bdsi-stgapplication{NN}-eastus-rg`); legacy `bdsi-stage02..05-*` VMs are kept but **deallocated** — a bastion tunnel to them opens, then ssh hangs to `ConnectTimeout`. `_lib.sh` `resolve_jump_vm` (sql/pg/all) and `pick_running_vm` (ssh dev) do one batched `az vm get-instance-view --ids` (~3s) and pick the first *running* VM, new naming before legacy; default stage order `6 1 5 2 3 4`. Overrides: `BASTION_SQL_JUMP_STAGE=<1-6>`, `BASTION_JUMP_VM_ID=<resource id>`. From the new stg subnets Postgres (dev/qa/uat) works, but the legacy Oracle DB `bdsi-stage-db-01-vm` (10.55.46.132) is NSG-blocked; the legacy DB subnet `snet-bdsi-stagedb-01` also carries a deny-all `bdsi-networkstage-emergency` NSG. The new Oracle is `bdsi-stage-db-02-vm` (10.55.46.180:1521) hosting only `beastg1` + `beastg6` (`beastg2-5` → ORA-12514); the `CORE` user works on `beastg6`. Point `azure/oracle_{host,username,password}` in sops at it.

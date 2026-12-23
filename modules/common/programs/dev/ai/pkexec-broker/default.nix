@@ -12,7 +12,7 @@
 # overlayClaude's --setenv PATH, using the local.claudeExtraPath side-channel
 # declared in claude.nix) forwards each invocation to the broker over a unix
 # socket. The broker runs the real pkexec there → runs in the host namespace
-# (secret dirs visible) → hyprpolkitagent shows the GUI password dialog →
+# (secret dirs visible) → the DMS polkit agent shows the GUI password dialog →
 # stdout/stderr/exit stream back. Transparent: Claude just runs `pkexec <cmd>`.
 #
 # The user's own terminal is unaffected — the shim is NOT in home.packages, so

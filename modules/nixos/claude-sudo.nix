@@ -8,7 +8,7 @@
 # unattended root exists to tear the namespace down.
 #
 # Every OTHER privileged command Claude needs goes through `pkexec` → the
-# hyprpolkitagent GUI dialog (already autostarted in hyprland/lua/execs.lua):
+# DMS polkit agent GUI dialog (built into the dms user service):
 # the password flows agent→polkitd only (never on disk, never into Claude),
 # and the command's stdout returns to Claude normally.
 #

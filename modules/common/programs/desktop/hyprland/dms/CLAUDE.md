@@ -24,6 +24,11 @@ writable-settings wiring (see "Writable settings.json" below). DMS is **not** la
 from `lua/execs.lua` — removing the `uwsm app -- dms run` line there is what
 keeps it single-launch.
 
+**DMS is the polkit auth agent** (built-in `Services/PolkitService.qml`) on
+chrollo + killua — `hyprpolkitagent` was removed 2026-12-22 (only one agent can
+register per session; the two raced). Don't set `DMS_DISABLE_POLKIT=1` on the
+`dms` unit unless another agent is brought back.
+
 ## Plugins
 
 Two sources:

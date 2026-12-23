@@ -338,9 +338,6 @@
         fillCred("b-pg-user", c.pg && c.pg.user);
         fillCred("b-pg-pass", c.pg && c.pg.password);
         fillCred("b-pg-url", c.pg && c.pg.url);
-        fillCred("b-cos-local", c.cosmos && c.cosmos.local);
-        fillCred("b-cos-key", c.cosmos && c.cosmos.auth_key);
-        fillCred("b-cos-url", c.cosmos && c.cosmos.url);
       })
       .catch(() => {});
   }

@@ -354,9 +354,13 @@
         }
 
         # Bare `zellij` attaches instead of spawning a fresh random-named session:
-        # 1 running session -> attach; several -> fzf pick; none -> create new one.
-        # Any args, or already inside zellij, -> passthrough. EXITED (resurrectable)
-        # sessions don't count as existing.
+        # 1 running session -> attach; several -> fzf pick; none -> create one
+        # named after the cwd (short: the tab-bar always prints
+        # "Zellij (<session>)" and zellij's random names like
+        # "adventurous-brachiosaur" eat half the bar). $HOME -> "home"; capped
+        # at 12 chars. `attach --create` resurrects an EXITED session of that
+        # name if one exists. Any args, or already inside zellij, -> passthrough.
+        # EXITED sessions don't count as running.
         zellij() {
           if (( $# )) || [[ -n "$ZELLIJ" ]]; then
             command zellij "$@"; return
@@ -365,7 +369,11 @@
           running=( ''${(f)"$(command zellij list-sessions --no-formatting 2>/dev/null \
             | grep -v 'EXITED' | cut -d' ' -f1)"} )
           case ''${#running} in
-            0) command zellij ;;
+            0)
+              local name=''${PWD:t}
+              [[ $PWD == $HOME ]] && name=home
+              name=''${''${name//[^A-Za-z0-9_-]/-}[1,12]}
+              command zellij attach --create "''${name:-main}" ;;
             1) command zellij attach "''${running[1]}" ;;
             *)
               local pick

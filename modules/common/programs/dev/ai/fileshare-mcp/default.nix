@@ -5,7 +5,7 @@
 # call and caches under $UV_CACHE_DIR. Same idiom as freshrss-mcp/.
 #
 # Backend is litterbox.catbox.moe — anonymous, no auth, so (unlike
-# freshrss/cosmos/postgres) there is NO sops secret to wire; the module is pure
+# freshrss/postgres) there is NO sops secret to wire; the module is pure
 # `pkgs`. Expiry is a FIXED bucket (1h/12h/24h/72h — no arbitrary TTL);
 # default 1h. Files auto-delete at expiry; litterbox has NO delete
 # or listing API, so `list_uploads` reads a local JSON ledger

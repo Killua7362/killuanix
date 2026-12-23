@@ -11,16 +11,16 @@ Same `openconnect` + `ocproxy` pair the zsh `boeingvpn` function uses (`modules/
 
 ## Second window — Bastion (DB tunnels)
 
-The same fake-desktop page hosts a **second draggable window** ("Boeing Bastion") that drives `bastion all` (`DotFiles/scripts/boeing/bastion.d/bastion-all` — one az bastion tunnel + one `ssh -N` carrying the Oracle/Postgres/Cosmos `-L` forwards). It has **Connect / Disconnect**, a status pill, an in-panel **device-code login** box, and a **credentials table** (Oracle/PG/Cosmos user·pass·url·local-port) parsed live from the bastion env file. Click any credential value to copy it.
+The same fake-desktop page hosts a **second draggable window** ("Boeing Bastion") that drives `bastion all` (`DotFiles/scripts/boeing/bastion.d/bastion-all` — one az bastion tunnel + one `ssh -N` carrying the Oracle/Postgres `-L` forwards). It has **Connect / Disconnect**, a status pill, an in-panel **device-code login** box, and a **credentials table** (Oracle/PG user·pass·url·local-port) parsed live from the bastion env file. Click any credential value to copy it.
 
 - **Connect** → `POST /api/bastion/connect` spawns `bastion all` (background, own process group). The daemon injects `PATH=@bastiontools@` (az + ssh + sshpass + proxychains + coreutils, since a `systemd --user` service doesn't inherit the login-shell PATH), `BASTION_SSH_VIA_SOCKS=1`, and `BASTION_ENV_FILE`. Requires the VPN window to be connected first (az routes through the `:1080` SOCKS listener).
 - **Device-code login**: when `bastion all` (→ `ensure_subscription` → `bastion login`) emits `az login --use-device-code`, `_watch` regex-matches the "open the page … enter the code …" line, flips state to `login-required`, and the panel shows the URL + code. You approve in the browser; the daemon keeps running.
 - **Connected signal**: `_poll_ports` TCP-connects `127.0.0.1:1521` (the Oracle forward) — bound as soon as ssh is up — and flips to `connected`. Mirrors `VpnManager._poll_socks`.
 - **Disconnect** → `POST /api/bastion/disconnect` → `os.killpg(SIGTERM)`. Because `bastion all` ends in `exec ssh`, the backgrounded az tunnel and ssh share the child's process group, so one killpg tears both down (SIGKILL fallback after 6s). **Disconnecting the VPN also stops bastion** — `VpnManager.disconnect` calls `BASTION.disconnect()` (bastion rides the VPN's `:1080` SOCKS listener, so it's dead weight once the VPN drops).
 - **`login-required` auto-clears**: `_watch` drops the state back to `connecting` when az moves past the device code (`Retrieving subscriptions`, `[2/3]`, `Opening bastion tunnel`, …), so the "waiting for approval" box doesn't linger after you approve (or when no login was needed).
-- **Credentials**: `GET /api/bastion/creds` parses `AZURE_ORACLE_*` / `AZURE_PG_*` / `AZURE_COSMOS_*` out of `~/.config/azure-bastion.env` (override `$BASTION_ENV_FILE`). Loopback-only, same trust model as everything else here. Missing keys render as an italic placeholder.
+- **Credentials**: `GET /api/bastion/creds` parses `AZURE_ORACLE_*` / `AZURE_PG_*` out of `~/.config/azure-bastion.env` (override `$BASTION_ENV_FILE`). Loopback-only, same trust model as everything else here. Missing keys render as an italic placeholder.
 
-The `bastion` dispatcher itself is a DotFiles script (not a nix binary): resolved at runtime via `$BASTION_BIN` → `PATH` → `~/killuanix/DotFiles/scripts/boeing/bastion`. Local forward ports (`BASTION_LOCAL_PORTS` = 1521/5433/8443) must match the `LOCAL_*_PORT` defaults in `bastion-all`.
+The `bastion` dispatcher itself is a DotFiles script (not a nix binary): resolved at runtime via `$BASTION_BIN` → `PATH` → `~/killuanix/DotFiles/scripts/boeing/bastion`. Local forward ports (`BASTION_LOCAL_PORTS` = 1521/5433) must match the `LOCAL_*_PORT` defaults in `bastion-all`.
 
 ## Files
 
