@@ -22,6 +22,7 @@
     ./gitlab-mcp.nix
     ./serena-mcp.nix
     ./codebase-memory-mcp.nix
+    ./claude-history.nix
     ./freshrss-mcp
     ./fileshare-mcp
     ./den

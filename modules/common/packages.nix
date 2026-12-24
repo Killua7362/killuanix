@@ -118,6 +118,7 @@
       seahorse
       grim
       slurp
+      hyprpicker # Print-key screenshot freeze (-r -z)
       wl-clipboard
       cliphist
       libreoffice-qt # was libreoffice-qt6-fresh (deprecated after upstream versioning change)

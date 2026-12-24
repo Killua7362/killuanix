@@ -579,6 +579,18 @@ in {
         # scrollback on demand.
         tui = "fullscreen";
 
+        # Plugin userConfig answers, keyed by plugin ID. Normally Claude Code
+        # writes these into settings.json from /config or /plugin, but the
+        # per-PID overlay copy of settings.json is thrown away when the session
+        # ends, so a choice made in the UI lasts one session. Set them here.
+        # prompt-rail `mode`: off | horizontal (bars above the prompt) |
+        # vertical (pane beside the transcript) | below (under the hint line).
+        # `/prompt-rail <mode>` still switches it for the current session.
+        pluginConfigs."prompt-rail@oikon48".options = {
+          mode = "vertical";
+          classicHooks = true;
+        };
+
         # Status line — a two-row bash script defined in `claude-statusline/`
         # (no npm/bun runtime; one jq call per render). PATH lookup works for
         # plain `claude` and for `claude-launchers.nix` wrappers.
@@ -643,6 +655,33 @@ in {
           repo = "obra/superpowers-marketplace";
         };
 
+        # hahmjuntae/claude-mods-image-preview — function-hook mod that draws
+        # thumbnails of pasted images above the prompt (instead of bare
+        # `[Image #N]`). Real pixels via Claude's kitty-graphics blit in
+        # kitty/Ghostty — inside zellij only thanks to the XTVERSION patch in
+        # `../../terminal/zellij.nix`; colored quadrant blocks elsewhere.
+        # Reviewed at 6b58fb1 (2026-12-23): reads the session images dir only,
+        # no network; only spawns `xdg-open` when `open` != "off" (default
+        # off). Pinned to that commit so updates need a re-review.
+        # Equivalent to `/plugin marketplace add hahmjuntae/claude-mods-image-preview`.
+        extraKnownMarketplaces.mods-image-preview.source = {
+          source = "github";
+          repo = "hahmjuntae/claude-mods-image-preview";
+          ref = "6b58fb1c8733160cbaf53d7ebbe35178ba6b4d81";
+        };
+
+        # oikon48/prompt-rail — mod (TypeScript function hooks, Claude Code
+        # >=2.1.287) that draws a rail of the session's prompts and adds
+        # `/prompt-rail-{prev,next,toggle}` for prompt-to-prompt jumps in the
+        # live transcript. Keys for those live in ~/.claude/keybindings.json
+        # (home.file block below). Equivalent to
+        # `claude plugin marketplace add oikon48/prompt-rail` +
+        # `claude plugin install prompt-rail@oikon48`.
+        extraKnownMarketplaces.oikon48.source = {
+          source = "github";
+          repo = "oikon48/prompt-rail";
+        };
+
         # Plugins are disabled by default — every enabled entry adds its
         # skills/agents/commands to the always-on startup blob. Flip a single
         # plugin to `true` only when you actively need it; re-run
@@ -661,6 +700,8 @@ in {
           "ruflo-docs@ruflo" = false; # Doc generation + drift detection
           "caveman@caveman" = true; # Token-compressed response style + Shrink MCP
           "zsh-compat@claude-zsh-compat" = true; # bash-like zsh opts for the Bash tool
+          "prompt-rail@oikon48" = true; # prompt rail + prev/next prompt jumps (keys in keybindings.json)
+          "mods-image-preview@mods-image-preview" = true; # pasted-image thumbnails above the prompt
           "superpowers@superpowers-marketplace" = false; # per-project; opt in via `claude-kit lazy add plugin superpowers@superpowers-marketplace`
         };
       };
@@ -817,6 +858,31 @@ in {
           config.lib.file.mkOutOfStoreSymlink "${liveBase}/global.md";
         ".claude/projects/-home-killua-killuanix/memory".source =
           config.lib.file.mkOutOfStoreSymlink "${liveBase}/memory";
+
+        # Claude Code custom keys (read-only store file — `/keybindings` edits
+        # won't save; change them here). Prompt jumps for prompt-rail:
+        #   ctrl+up / ctrl+down   prev / next prompt — single chord, holdable.
+        #     Free everywhere: WezTerm/Hyprland don't bind it, and Claude only
+        #     uses it in the diff-panel / agent-view contexts, not Chat.
+        #   ctrl+x [ / ctrl+x ]   prev / next — LazyVim `[x`/`]x` mnemonic, and
+        #     the same `[`/`]` pair claude-history's viewer uses.
+        #   ctrl+x r              hide / show the rail.
+        # Colemak neio isn't usable here: Alt+n/e/i/o is WezTerm pane nav,
+        # Ctrl+i is Tab, Ctrl+e is end-of-line.
+        ".claude/keybindings.json".text = builtins.toJSON {
+          bindings = [
+            {
+              context = "Chat";
+              bindings = {
+                "ctrl+up" = "command:prompt-rail-prev";
+                "ctrl+down" = "command:prompt-rail-next";
+                "ctrl+x [" = "command:prompt-rail-prev";
+                "ctrl+x ]" = "command:prompt-rail-next";
+                "ctrl+x r" = "command:prompt-rail-toggle";
+              };
+            }
+          ];
+        };
       }
       // builtins.listToAttrs (map mkSkill skillNames)
       // builtins.listToAttrs (map mkCommand commandFiles);

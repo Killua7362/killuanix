@@ -2863,6 +2863,7 @@
         "quadlet-nix": "quadlet-nix",
         "quickshell": "quickshell",
         "ruflo": "ruflo",
+        "something-x": "something-x",
         "sops-nix": "sops-nix",
         "spacebar": "spacebar",
         "spicetify-nix": "spicetify-nix",
@@ -2990,6 +2991,29 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "something-x": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792583460,
+        "narHash": "sha256-ZLQdFGzHSoM9UUD4r8JNotOBjBcsQDiPFvPc7xUlctY=",
+        "owner": "SoaOaoS",
+        "repo": "something-x",
+        "rev": "b9fa63eba739f56064bce7e4ab664279795ae17f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "SoaOaoS",
+        "repo": "something-x",
         "type": "github"
       }
     },

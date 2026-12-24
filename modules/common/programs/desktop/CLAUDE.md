@@ -7,7 +7,7 @@ Desktop environment configuration shared across Linux platforms. Covers the Hypr
 | File | Purpose |
 |---|---|
 | `default.nix` | Entry point. Imports `hyprland/`, `satty.nix`, and `desktopfile.nix`. |
-| `satty.nix` | Configures the Satty screenshot annotation tool. Output saved to `~/Pictures/Screenshots/` with timestamped filenames. Saves to file on Enter. |
+| `satty.nix` | Configures the Satty screenshot annotation tool. Output saved to `~/Pictures/Screenshots/` with timestamped filenames. Saves to file on Enter. Fed by the `Print` bind in `hyprland/lua/keybinds.lua`, which **freezes the screen first** (`hyprpicker -r -z`, pkg in `packages.nix`) so dropdowns/menus that close on focus loss and playing video stay in the frame while `slurp` grabs focus; `grim` then captures the frozen overlay before it is killed. |
 | `desktopfile.nix` | Custom XDG desktop entries. `google-chrome-sock` launches Chrome through a SOCKS5 proxy (`127.0.0.1:1080`) with a separate user data dir (`~/.config/teams-vpn-chrome`) and its own WM class / app_id `google-chrome-sock` (`--class` + `StartupWMClass`) — otherwise launchers like vicinae see the shared `google-chrome` class and focus the SOCKS window instead of starting plain Chrome. `nwg-displays` **overrides** the upstream "Displays Settings" launcher so its persist output is redirected to `$XDG_RUNTIME_DIR` throwaways (`-m`/`-w`) — keeps the app-menu display tool from clobbering the declarative lua monitor layout; see `hyprland/CLAUDE.md` Monitors. |
 
 ## Submodules

@@ -123,7 +123,9 @@ M.binds = {
   { keys = "Super+Alt, A",   action = A.global("quickshell:sidebarLeftToggleDetach") },
   { keys = "Super, B",       action = A.global("quickshell:sidebarLeftToggle") },
   { keys = "Super+Shift, R",  action = A.exec("killall ags agsv1 gjs ydotool qs quickshell; dms restart &") },
-  { keys = ", Print",        action = A.exec("sh -c 'REGION=$(slurp) || exit; grim -g \"$REGION\" - | satty -f -'") },
+  -- Freeze first: hyprpicker -r -z screencopies before its overlay maps, so
+  -- open dropdowns / playing video stay in the frozen frame while slurp grabs focus.
+  { keys = ", Print",        action = A.exec("sh -c 'hyprpicker -r -z & FP=$!; sleep 0.15; REGION=$(slurp); RC=$?; [ $RC -eq 0 ] && grim -g \"$REGION\" /tmp/satty-shot.png; kill $FP; [ $RC -eq 0 ] && satty -f /tmp/satty-shot.png'") },
 
   -- ============================================================
   -- Window focus / move (arrow keys + bracket)
@@ -171,7 +173,8 @@ M.binds = {
 
   -- ============================================================
   -- Alt-Tab cycling — native dispatchers. bring_to_top dropped: cycle_next
-  -- already raises the new active window.
+  -- already raises the new active window. If hyprshell.nix is re-enabled its
+  -- daemon re-binds these at runtime to its thumbnail switcher.
   -- ============================================================
   { keys = "Alt, Tab",       action = hl.dsp.window.cycle_next() },
   { keys = "ALT Shift, Tab", action = hl.dsp.window.cycle_next({ prev = true }) },

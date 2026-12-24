@@ -36,6 +36,7 @@ in {
     ./hypridle.nix
     ./dms
     ./clipboard.nix
+    # ./hyprshell.nix # DISABLED (2026-12-23): Alt-Tab falls back to cycle_next; re-enable by uncommenting
   ];
 
   # Disabled so home-manager doesn't write ~/.config/hypr/hyprland.conf.

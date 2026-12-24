@@ -2,8 +2,14 @@
   config,
   pkgs,
   lib,
+  inputs,
   ...
-}: {
+}: let
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  # Sony Device Center — Sony WH/WF companion (WH-1000XM5 verified):
+  # GUI + `sonyctl` CLI + `sonyd` daemon. Local build, no cache.
+  sonyDeviceCenter = pkgs.callPackage ../../../../packages/sony-device-center/package.nix {};
+in {
   options.audio.bluetooth.enableMsbc = lib.mkOption {
     type = lib.types.bool;
     default = true;
@@ -21,21 +27,28 @@
     # ╔══════════════════════════════════════════════════════════════════╗
     # ║  User Packages (managed by Home Manager on BOTH systems)         ║
     # ╚══════════════════════════════════════════════════════════════════╝
-    home.packages = with pkgs; [
-      # Audio GUI tools
-      pavucontrol # PulseAudio-compatible GTK mixer
-      pwvucontrol # PipeWire-native volume control
-      crosspipe # PipeWire patchbay (visual node graph)
-      qpwgraph # Alternative Qt-based patchbay
+    home.packages = with pkgs;
+      [
+        # Audio GUI tools
+        pavucontrol # PulseAudio-compatible GTK mixer
+        pwvucontrol # PipeWire-native volume control
+        crosspipe # PipeWire patchbay (visual node graph)
+        qpwgraph # Alternative Qt-based patchbay
 
-      # Audio CLI tools
-      pamixer # CLI volume control
-      playerctl # MPRIS media player control
-      pulsemixer # TUI mixer
+        # Audio CLI tools
+        pamixer # CLI volume control
+        playerctl # MPRIS media player control
+        pulsemixer # TUI mixer
 
-      # Bluetooth GUI
-      blueman # Bluetooth manager + applet
-    ];
+        # Bluetooth GUI
+        blueman # Bluetooth manager + applet
+      ]
+      # Something X — Nothing / CMF earbuds companion (battery, ANC, listening
+      # modes over RFCOMM; CMF Buds Pro 2 = B172). Flake input, Linux only.
+      ++ lib.optionals isLinux [
+        inputs.something-x.packages.${pkgs.stdenv.hostPlatform.system}.default
+        sonyDeviceCenter
+      ];
 
     # ╔══════════════════════════════════════════════════════════════════╗
     # ║  User Services (Home Manager managed, both systems)              ║
@@ -48,6 +61,25 @@
     # instead (modules/common/programs/desktop/hyprland/execs.nix).
     services.mpris-proxy.enable = true;
     services.playerctld.enable = true;
+
+    # sonyd — Sony Device Center daemon: owns the RFCOMM link to the Sony
+    # headphones, reconnects on its own, and serves a local IPC socket that
+    # the GUI and `sonyctl` talk to. Full unit here (not the package's
+    # share/systemd/user copy) so it gets enabled; ~/.config wins over it.
+    systemd.user.services.sonyd = lib.mkIf isLinux {
+      Unit = {
+        Description = "Sony Device Center daemon (Sony headphones over Bluetooth)";
+        Documentation = "https://github.com/marconvcm/sony-device-center";
+        After = ["dbus.socket"];
+      };
+      Service = {
+        Type = "simple";
+        ExecStart = "${sonyDeviceCenter}/bin/sonyd";
+        Restart = "on-failure";
+        RestartSec = 3;
+      };
+      Install.WantedBy = ["default.target"];
+    };
 
     # ╔══════════════════════════════════════════════════════════════════╗
     # ║  PipeWire Config (drop-ins in ~/.config/pipewire/)               ║

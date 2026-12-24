@@ -173,6 +173,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Something X — GTK4 companion app for Nothing / CMF earbuds (CMF Buds
+    # Pro 2 = model B172): battery, ANC, listening modes over RFCOMM.
+    # Consumed in modules/common/programs/audio/shared.nix (Linux only).
+    something-x = {
+      url = "github:SoaOaoS/something-x";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
+
     # Declarative MCP server catalog (Home Manager integration)
     mcp-servers-nix = {
       url = "github:natsukium/mcp-servers-nix";

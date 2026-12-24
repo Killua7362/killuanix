@@ -18,10 +18,15 @@ Home Manager module for audio tooling, PipeWire/WirePlumber configuration, Bluet
 
 **Bluetooth GUI:** blueman
 
+**Earbud companion (Linux only):** `something-x` from the `something-x` flake input (`github:SoaOaoS/something-x`, follows our `nixpkgs` + `flake-utils`). GTK4 app + CLI (`something-x --battery`, `--anc off|on|transparency`, `--eq …`) for Nothing / CMF earbuds over RFCOMM. CMF Buds Pro 2 (model `B172`, resolved from the serial) gets CMF listening modes (Balanced/Rock/Electronic/Pop/Enhance Vocals/Classical/Custom) instead of the Nothing Ear EQ presets. Per-device profiles live in `~/.config/something-x/profiles.json`. Debug raw frames with `SOMETHING_X_DEBUG=1 something-x`. Upstream flake builds from `src = ./.` with a hardcoded version — no binary cache, small local Python build.
+
+**Sony headphones (Linux only):** `sony-device-center` from `packages/sony-device-center/package.nix` (`github:marconvcm/sony-device-center`, pinned tag + hash — bump `version`/`hash` by hand). Chosen over the archived Plutoberth `SonyHeadphonesClient` (nixpkgs `sony-headphones-client`, protocol V1 only, no XM5) and the mos9527 fork (XM5 untested) because WH-1000XM5 is upstream's verified device. Installs `sony-device-center` (Qt6/QML GUI), `sonyctl` (CLI: `battery`, `anc on|off`, `ambient 1-20|off`, `eq …`, `dsee`, `info`) and `sonyd` (daemon). `shared.nix` defines + enables `systemd.user.services.sonyd` (`WantedBy=default.target`, restart on failure) — it owns the RFCOMM link, auto-reconnects with backoff, and serves `$XDG_RUNTIME_DIR/sony-device-center.sock` that the GUI and `sonyctl` use. The HM unit in `~/.config/systemd/user/` shadows the package's own `share/systemd/user/sonyd.service`. Gotcha: `sonyctl --direct` refuses to run while the daemon is reachable — `systemctl --user stop sonyd` first. `postPatch` drops the legacy ImGui `Client/` target (needs the imgui submodule + glfw) and turns upstream's `QUIET` dbus/libbluetooth lookups into hard errors, since upstream otherwise silently builds a binary with no Bluetooth. Local C++/Qt build on every nixpkgs bump (no cache).
+
 ## User Services (shared.nix)
 
 - `mpris-proxy` -- Exposes MPRIS controls over Bluetooth (AVRCP)
 - `playerctld` -- Daemon for `playerctl` to track the active media player
+- `sonyd` (Linux only) -- Sony Device Center daemon for the Sony headphones; see "Sony headphones" above
 
 `blueman-applet` is **not** managed by Home Manager here. The `blueman` package ships its own user unit with `ExecStart=`, and `services.blueman-applet.enable = true` adds a drop-in that re-declares `ExecStart=` without first clearing it -- systemd then refuses the unit ("Service has more than one ExecStart= setting"). Instead, the applet is launched by Hyprland's `exec-once` in `modules/common/programs/desktop/hyprland/execs.nix`.
 

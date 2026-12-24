@@ -7,6 +7,27 @@
 in {
   programs.zellij = {
     enable = true;
+    # Patch zellij's XTVERSION reply from "Zellij(<ver>)" to "kitty(<ver>)".
+    # Claude Code (2.1.353) gates its kitty-graphics image thumbnails on the
+    # XTVERSION name: zellij >= 0.45 answers the kitty graphics query fine
+    # ("graphics reply OK") but Claude still sets kittyGraphics=no for
+    # "Zellij(...)". Claiming kitty makes thumbnails (native + the
+    # mods-image-preview plugin) draw real pixels inside zellij. Trade-off:
+    # every app in a zellij pane now sees "kitty" via XTVERSION. Local Rust
+    # rebuild of zellij on every nixpkgs bump; --replace-fail breaks the build
+    # loudly if upstream changes the line. Drop this override once Claude
+    # Code trusts zellij's graphics reply.
+    package = pkgs.zellij.override {
+      zellij-unwrapped = pkgs.zellij-unwrapped.overrideAttrs (old: {
+        postPatch =
+          (old.postPatch or "")
+          + ''
+            substituteInPlace zellij-server/src/panes/grid.rs \
+              --replace-fail 'P>|Zellij({})\u{1b}\\", version)' \
+                             'P>|kitty({})\u{1b}\\", "${pkgs.kitty.version}")'
+          '';
+      });
+    };
     extraConfig = ''
       keybinds clear-defaults=true {
           locked {

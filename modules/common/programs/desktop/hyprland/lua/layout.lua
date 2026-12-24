@@ -37,6 +37,9 @@ hl.config({
     zoom_factor = 1,
     zoom_rigid = false,
     hotspot_padding = 1,
+    -- Keyboard focus changes (Alt-Tab cycle_next, movefocus) no longer
+    -- warp the pointer to the newly focused window's centre.
+    no_warps = true,
   },
 
   master = {
